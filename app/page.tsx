@@ -1,19 +1,55 @@
 import { supabase } from '@/lib/supabase';
 import DonarModal from '@/components/DonarModal';
 
-export const revalidate = 15; // Actualiza cada 15 segundos sin gastar recursos
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
 export default async function HomePage() {
-  const { data: campanas } = await supabase
+  const { data: campanas, error } = await supabase
     .from('campanas')
-    .select(`
-      *,
-      aliados_medicos (nombre, tipo, ciudad, direccion),
-      donaciones (id, donante_nombre, monto_paciente, created_at, estado)
-    `)
+    .select('*')
     .in('estado', ['activa', 'completada'])
     .order('es_emergencia_nino', { ascending: false })
     .order('created_at', { ascending: false });
+
+  if (error) {
+    console.error('Error cargando campañas desde Supabase:', error.message);
+  }
+
+  const campanaIds = (campanas || []).map((c: any) => c.id);
+  const aliadoIds = Array.from(
+    new Set((campanas || []).map((c: any) => c.aliado_id).filter(Boolean))
+  );
+
+  let donacionesPorCampana: Record<string, any[]> = {};
+  let aliadosPorId: Record<string, any> = {};
+
+  if (campanaIds.length > 0) {
+    const { data: donacionesData } = await supabase
+      .from('donaciones')
+      .select('id, campana_id, donante_nombre, monto_paciente, created_at, estado')
+      .in('campana_id', campanaIds)
+      .eq('estado', 'aprobado')
+      .order('created_at', { ascending: false });
+
+    for (const d of donacionesData || []) {
+      if (!donacionesPorCampana[d.campana_id]) {
+        donacionesPorCampana[d.campana_id] = [];
+      }
+      donacionesPorCampana[d.campana_id].push(d);
+    }
+  }
+
+  if (aliadoIds.length > 0) {
+    const { data: aliadosData } = await supabase
+      .from('aliados_medicos')
+      .select('id, nombre, tipo, ciudad, direccion')
+      .in('id', aliadoIds);
+
+    for (const a of aliadosData || []) {
+      aliadosPorId[a.id] = a;
+    }
+  }
 
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900">
@@ -36,6 +72,7 @@ export default async function HomePage() {
             <a
               href="https://wa.me/51999999999?text=Hola%20Minka%20Salud,%20quiero%20postular%20un%20caso%20m%C3%A9dico"
               target="_blank"
+              rel="noreferrer"
               className="rounded-lg border border-slate-300 px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-100"
             >
               + Postular caso
@@ -52,15 +89,13 @@ export default async function HomePage() {
           </div>
         )}
 
-        {campanas?.map((c) => {
-          const donacionesAprobadas = (c.donaciones || []).filter(
-            (d: any) => d.estado === 'aprobado'
-          );
-          const porcentaje = Math.min(
-            100,
-            Math.round((Number(c.monto_recaudado) / Number(c.meta_monto)) * 100)
-          );
-          const falta = Math.max(0, Number(c.meta_monto) - Number(c.monto_recaudado));
+        {campanas?.map((c: any) => {
+          const donacionesAprobadas = donacionesPorCampana[c.id] || [];
+          const aliado = c.aliado_id ? aliadosPorId[c.aliado_id] : null;
+          const meta = Number(c.meta_monto) || 1;
+          const recaudado = Number(c.monto_recaudado) || 0;
+          const porcentaje = Math.min(100, Math.round((recaudado / meta) * 100));
+          const falta = Math.max(0, meta - recaudado);
 
           return (
             <article
@@ -70,7 +105,6 @@ export default async function HomePage() {
               <div className="grid grid-cols-1 lg:grid-cols-12">
                 {/* Columna Izquierda: Foto + Sustento + Historia + Donantes */}
                 <div className="space-y-5 p-5 sm:p-7 lg:col-span-7">
-                  {/* Etiquetas superiores */}
                   <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
                     {c.es_emergencia_nino && (
                       <span className="rounded-full bg-amber-100 px-2.5 py-1 text-amber-800">
@@ -85,7 +119,6 @@ export default async function HomePage() {
                     </span>
                   </div>
 
-                  {/* Título e Historia */}
                   <div>
                     <h1 className="text-2xl font-extrabold leading-tight text-slate-900 sm:text-3xl">
                       {c.titulo}
@@ -105,22 +138,20 @@ export default async function HomePage() {
                     />
                   )}
 
-                  {/* Historia directa */}
                   <p className="whitespace-pre-line text-sm leading-relaxed text-slate-700 sm:text-base">
                     {c.historia}
                   </p>
 
-                  {/* Sustento médico + Aliado vinculado */}
                   <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2">
                     <div>
                       <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                         Centro Médico Aliado
                       </p>
                       <p className="mt-1 text-sm font-bold text-slate-900">
-                        {c.aliados_medicos?.nombre || 'Atención médica directa'}
+                        {aliado?.nombre || 'Atención médica directa'}
                       </p>
                       <p className="text-xs text-slate-600">
-                        {c.aliados_medicos?.direccion || c.ubicacion}
+                        {aliado?.direccion || c.ubicacion}
                       </p>
                     </div>
 
@@ -132,6 +163,7 @@ export default async function HomePage() {
                         <a
                           href={c.documento_medico_url}
                           target="_blank"
+                          rel="noreferrer"
                           className="mt-1 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 underline hover:text-emerald-800"
                         >
                           📄 Ver receta / cotización médica
@@ -144,7 +176,6 @@ export default async function HomePage() {
                     </div>
                   </div>
 
-                  {/* Listado de donaciones aprobadas */}
                   <div>
                     <h2 className="text-sm font-bold text-slate-900">
                       Apoyos confirmados ({donacionesAprobadas.length})
@@ -177,14 +208,13 @@ export default async function HomePage() {
                     <div>
                       <div className="flex items-baseline justify-between">
                         <span className="text-3xl font-black text-slate-900">
-                          S/ {Number(c.monto_recaudado).toFixed(2)}
+                          S/ {recaudado.toFixed(2)}
                         </span>
                         <span className="text-sm font-medium text-slate-500">
-                          de S/ {Number(c.meta_monto).toFixed(2)}
+                          de S/ {meta.toFixed(2)}
                         </span>
                       </div>
 
-                      {/* Barra de progreso */}
                       <div className="mt-2 h-3 w-full overflow-hidden rounded-full bg-slate-200">
                         <div
                           className="h-full rounded-full bg-emerald-600 transition-all"
@@ -198,7 +228,6 @@ export default async function HomePage() {
                       </div>
                     </div>
 
-                    {/* Componente Interactivo Directo para Donar (Yape/Plin + Propina Voluntaria) */}
                     <DonarModal campanaId={c.id} campanaTitulo={c.titulo} />
                   </div>
 
