@@ -2,10 +2,13 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
 export async function POST(req: Request) {
+  let botToken = '';
+  let callbackId = '';
+
   try {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
-    const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
+    botToken = process.env.TELEGRAM_BOT_TOKEN?.trim() || '';
 
     if (!supabaseUrl || !serviceRoleKey) {
       return NextResponse.json(
@@ -22,7 +25,9 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true });
     }
 
+    callbackId = String(callback.id || '');
     const rawData = String(callback.data);
+
     let accion = '';
     let donacionId = '';
 
@@ -32,30 +37,48 @@ export async function POST(req: Request) {
     } else if (rawData.startsWith('rc:')) {
       accion = 'rechazar';
       donacionId = rawData.slice(3);
-    } else {
-      const partes = rawData.split('_');
-      accion = partes[0];
-      donacionId = partes.slice(1).join('_');
+    } else if (rawData.startsWith('aprobar_')) {
+      accion = 'aprobar';
+      donacionId = rawData.slice('aprobar_'.length);
+    } else if (rawData.startsWith('rechazar_')) {
+      accion = 'rechazar';
+      donacionId = rawData.slice('rechazar_'.length);
+    }
+
+    if (!accion || !donacionId) {
+      if (botToken && callbackId) {
+        await fetch(`https://api.telegram.org/bot${botToken}/answerCallbackQuery`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            callback_query_id: callbackId,
+            text: `⚠️ Callback inválido: ${rawData}`,
+            show_alert: true,
+          }),
+        });
+      }
+      return NextResponse.json({ ok: true });
     }
 
     const { data: donacion, error: errDonacion } = await supabaseAdmin
       .from('donaciones')
       .select('id, campana_id, monto_paciente, estado')
       .eq('id', donacionId)
-      .single();
+      .maybeSingle();
 
     if (errDonacion || !donacion) {
-      if (botToken && callback.id) {
+      if (botToken && callbackId) {
         await fetch(`https://api.telegram.org/bot${botToken}/answerCallbackQuery`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            callback_query_id: callback.id,
-            text: '⚠️ Donación no encontrada',
+            callback_query_id: callbackId,
+            text: `⚠️ No se halló id=${donacionId} (${errDonacion?.message || 'sin fila'})`,
+            show_alert: true,
           }),
         });
       }
-      return NextResponse.json({ ok: false, error: 'Donación no encontrada' }, { status: 404 });
+      return NextResponse.json({ ok: true });
     }
 
     let mensajeCallback = 'Acción procesada';
@@ -67,7 +90,9 @@ export async function POST(req: Request) {
           .update({ estado: 'aprobado' })
           .eq('id', donacion.id);
 
-        if (errUpdateDonacion) throw errUpdateDonacion;
+        if (errUpdateDonacion) {
+          throw new Error(`Update donaciones: ${errUpdateDonacion.message}`);
+        }
 
         const { data: campana, error: errCampana } = await supabaseAdmin
           .from('campanas')
@@ -76,7 +101,7 @@ export async function POST(req: Request) {
           .single();
 
         if (errCampana || !campana) {
-          throw errCampana || new Error('Campaña no encontrada');
+          throw new Error(`Select campanas: ${errCampana?.message || 'no encontrada'}`);
         }
 
         const montoActual = Number(campana.monto_recaudado) || 0;
@@ -88,9 +113,11 @@ export async function POST(req: Request) {
           .update({ monto_recaudado: nuevoRecaudado })
           .eq('id', campana.id);
 
-        if (errUpdateCampana) throw errUpdateCampana;
+        if (errUpdateCampana) {
+          throw new Error(`Update campanas: ${errUpdateCampana.message}`);
+        }
 
-        mensajeCallback = `✅ Sumado +S/ ${aportePaciente.toFixed(2)} a la campaña`;
+        mensajeCallback = `✅ Sumado +S/ ${aportePaciente.toFixed(2)} (Total S/ ${nuevoRecaudado.toFixed(2)})`;
       } else {
         mensajeCallback = 'ℹ️ Esta donación ya estaba aprobada';
       }
@@ -100,16 +127,18 @@ export async function POST(req: Request) {
         .update({ estado: 'rechazado' })
         .eq('id', donacion.id);
 
-      if (errRechazar) throw errRechazar;
+      if (errRechazar) {
+        throw new Error(`Rechazar donacion: ${errRechazar.message}`);
+      }
       mensajeCallback = '❌ Donación rechazada';
     }
 
-    if (botToken && callback.id) {
+    if (botToken && callbackId) {
       await fetch(`https://api.telegram.org/bot${botToken}/answerCallbackQuery`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          callback_query_id: callback.id,
+          callback_query_id: callbackId,
           text: mensajeCallback,
         }),
       });
@@ -131,6 +160,19 @@ export async function POST(req: Request) {
   } catch (err: unknown) {
     const mensaje = err instanceof Error ? err.message : 'Error en webhook de Telegram';
     console.error('Error en /api/telegram:', mensaje);
+
+    if (botToken && callbackId) {
+      await fetch(`https://api.telegram.org/bot${botToken}/answerCallbackQuery`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          callback_query_id: callbackId,
+          text: `❌ Error: ${mensaje}`.slice(0, 190),
+          show_alert: true,
+        }),
+      }).catch(() => {});
+    }
+
     return NextResponse.json({ ok: false, error: mensaje }, { status: 500 });
   }
 }
