@@ -59,7 +59,7 @@ export default async function HomePage() {
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
           <div className="flex items-center gap-2.5">
             <img
-              src="/logo-solidario.png"
+              src="/Solidario.png"
               alt="Solidario - Minka Salud"
               className="h-9 w-9 rounded-xl object-cover shadow-sm"
             />
@@ -78,7 +78,7 @@ export default async function HomePage() {
               100% de tu donación va al tratamiento
             </span>
             <a
-              href="https://wa.me/51999999999?text=Hola%20Minka%20Salud,%20quiero%20postular%20un%20caso%20m%C3%A9dico"
+              href="https://wa.me/51955537731?text=Hola%20Minka%20Salud,%20quiero%20postular%20un%20caso%20m%C3%A9dico"
               target="_blank"
               rel="noreferrer"
               className="rounded-lg border border-orange-200 bg-orange-50/70 px-3 py-1.5 font-semibold text-orange-700 hover:bg-orange-100"
