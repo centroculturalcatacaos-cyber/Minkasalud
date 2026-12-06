@@ -8,7 +8,6 @@ interface Props {
 }
 
 export default function DonarModal({ campanaId, campanaTitulo }: Props) {
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [montoPaciente, setMontoPaciente] = useState<number>(20);
   const [propina, setPropina] = useState<number>(3);
   const [nombre, setNombre] = useState('');
@@ -16,12 +15,16 @@ export default function DonarModal({ campanaId, campanaTitulo }: Props) {
   const [codigoOp, setCodigoOp] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [enviado, setEnviado] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const total = Number(montoPaciente || 0) + Number(propina || 0);
 
   async function handleSubmit(e: React.FormEvent) {
-    setEnviando(true);
+    e.preventDefault();
+    if (!montoPaciente || montoPaciente <= 0 || !codigoOp.trim()) return;
+
     setErrorMsg(null);
+    setEnviando(true);
     try {
       const res = await fetch('/api/donar', {
         method: 'POST',
@@ -44,33 +47,9 @@ export default function DonarModal({ campanaId, campanaTitulo }: Props) {
       } else {
         setErrorMsg(data.error || `Error del servidor (${res.status})`);
       }
-    } catch (err: any) {
-      setErrorMsg(err?.message || 'Error de conexión al enviar la donación');
-    } finally {
-      setEnviando(false);
-    }
-    e.preventDefault();
-    if (!montoPaciente || montoPaciente <= 0 || !codigoOp.trim()) return;
-
-    setEnviando(true);
-    try {
-      const res = await fetch('/api/donar', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          campana_id: campanaId,
-          campana_titulo: campanaTitulo,
-          donante_nombre: nombre.trim() || 'Anónimo solidario',
-          monto_paciente: Number(montoPaciente),
-          propina_plataforma: Number(propina || 0),
-          metodo_pago: metodo,
-          codigo_operacion: codigoOp.trim(),
-        }),
-      });
-
-      if (res.ok) {
-        setEnviado(true);
-      }
+    } catch (err: unknown) {
+      const mensaje = err instanceof Error ? err.message : 'Error de conexión al enviar';
+      setErrorMsg(mensaje);
     } finally {
       setEnviando(false);
     }
@@ -85,9 +64,11 @@ export default function DonarModal({ campanaId, campanaTitulo }: Props) {
           barra de progreso.
         </p>
         <button
+          type="button"
           onClick={() => {
             setEnviado(false);
             setCodigoOp('');
+            setErrorMsg(null);
           }}
           className="mt-3 text-xs font-semibold text-emerald-700 underline"
         >
@@ -129,7 +110,6 @@ export default function DonarModal({ campanaId, campanaTitulo }: Props) {
         className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
       />
 
-      {/* Propina voluntaria opcional */}
       <div className="rounded-lg bg-amber-50/70 p-2.5 text-xs">
         <div className="flex items-center justify-between">
           <span className="font-medium text-slate-700">
@@ -149,7 +129,6 @@ export default function DonarModal({ campanaId, campanaTitulo }: Props) {
         </div>
       </div>
 
-      {/* Datos Yape / Plin */}
       <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-3 text-center text-xs">
         <p className="font-bold text-slate-800">
           Transfiere el total: <span className="text-base text-emerald-700">S/ {total.toFixed(2)}</span>
@@ -162,7 +141,7 @@ export default function DonarModal({ campanaId, campanaTitulo }: Props) {
       <div className="grid grid-cols-2 gap-2">
         <select
           value={metodo}
-          onChange={(e) => setMetodo(e.target.value as any)}
+          onChange={(e) => setMetodo(e.target.value as 'yape' | 'plin' | 'transferencia')}
           className="rounded-lg border border-slate-300 px-2.5 py-2 text-xs font-medium"
         >
           <option value="yape">Yape</option>
@@ -187,8 +166,9 @@ export default function DonarModal({ campanaId, campanaTitulo }: Props) {
         placeholder="Tu nombre (o déjalo vacío para Anónimo)"
         className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
       />
+
       {errorMsg && (
-        <p className="rounded-lg bg-red-50 p-2.5 text-xs font-medium text-red-700">
+        <p className="rounded-lg border border-red-200 bg-red-50 p-2.5 text-xs font-medium text-red-700">
           {errorMsg}
         </p>
       )}
