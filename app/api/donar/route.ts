@@ -79,8 +79,8 @@ export async function POST(req: Request) {
           reply_markup: {
             inline_keyboard: [
               [
-                { text: '✅ Aprobar y Sumar', callback_data: `aprobar_${data.id}` },
-                { text: '❌ Rechazar', callback_data: `rechazar_${data.id}` },
+                { text: '✅ Aprobar y Sumar', callback_data: `ap:${data.id}` },
+                { text: '❌ Rechazar', callback_data: `rc:${data.id}` },
               ],
             ],
           },
