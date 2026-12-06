@@ -93,7 +93,12 @@ export default async function HomePage() {
           const donacionesAprobadas = donacionesPorCampana[c.id] || [];
           const aliado = c.aliado_id ? aliadosPorId[c.aliado_id] : null;
           const meta = Number(c.meta_monto) || 1;
-          const recaudado = Number(c.monto_recaudado) || 0;
+          const baseCampana = Number(c.monto_recaudado) || 0;
+          const sumaAprobadas = donacionesAprobadas.reduce(
+            (acc: number, d: any) => acc + (Number(d.monto_paciente) || 0),
+            0
+          );
+          const recaudado = Math.max(baseCampana, sumaAprobadas);
           const porcentaje = Math.min(100, Math.round((recaudado / meta) * 100));
           const falta = Math.max(0, meta - recaudado);
 
