@@ -8,6 +8,7 @@ interface Props {
 }
 
 export default function DonarModal({ campanaId, campanaTitulo }: Props) {
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [montoPaciente, setMontoPaciente] = useState<number>(20);
   const [propina, setPropina] = useState<number>(3);
   const [nombre, setNombre] = useState('');
@@ -19,6 +20,35 @@ export default function DonarModal({ campanaId, campanaTitulo }: Props) {
   const total = Number(montoPaciente || 0) + Number(propina || 0);
 
   async function handleSubmit(e: React.FormEvent) {
+    setEnviando(true);
+    setErrorMsg(null);
+    try {
+      const res = await fetch('/api/donar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          campana_id: campanaId,
+          campana_titulo: campanaTitulo,
+          donante_nombre: nombre.trim() || 'Anónimo solidario',
+          monto_paciente: Number(montoPaciente),
+          propina_plataforma: Number(propina || 0),
+          metodo_pago: metodo,
+          codigo_operacion: codigoOp.trim(),
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+
+      if (res.ok && data.ok) {
+        setEnviado(true);
+      } else {
+        setErrorMsg(data.error || `Error del servidor (${res.status})`);
+      }
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Error de conexión al enviar la donación');
+    } finally {
+      setEnviando(false);
+    }
     e.preventDefault();
     if (!montoPaciente || montoPaciente <= 0 || !codigoOp.trim()) return;
 
@@ -157,6 +187,11 @@ export default function DonarModal({ campanaId, campanaTitulo }: Props) {
         placeholder="Tu nombre (o déjalo vacío para Anónimo)"
         className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
       />
+      {errorMsg && (
+        <p className="rounded-lg bg-red-50 p-2.5 text-xs font-medium text-red-700">
+          {errorMsg}
+        </p>
+      )}
 
       <button
         type="submit"

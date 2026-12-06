@@ -1,13 +1,22 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
-
 export async function POST(req: Request) {
   try {
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+    if (!supabaseUrl || !serviceRoleKey) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: 'Falta NEXT_PUBLIC_SUPABASE_URL o SUPABASE_SERVICE_ROLE_KEY en Vercel',
+        },
+        { status: 500 }
+      );
+    }
+
+    const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey);
     const body = await req.json();
 
     const { data, error } = await supabaseAdmin
@@ -15,8 +24,8 @@ export async function POST(req: Request) {
       .insert({
         campana_id: body.campana_id,
         donante_nombre: body.donante_nombre,
-        monto_paciente: body.monto_paciente,
-        propina_plataforma: body.propina_plataforma,
+        monto_paciente: Number(body.monto_paciente),
+        propina_plataforma: Number(body.propina_plataforma || 0),
         metodo_pago: body.metodo_pago,
         codigo_operacion: body.codigo_operacion,
         estado: 'pendiente',
@@ -24,9 +33,19 @@ export async function POST(req: Request) {
       .select()
       .single();
 
-    if (error) throw error;
+    if (error) {
+      return NextResponse.json(
+        {
+          ok: false,
+          paso: 'insert_donaciones',
+          error: error.message,
+          details: error.details,
+          hint: error.hint,
+        },
+        { status: 500 }
+      );
+    }
 
-    // Notificación instantánea a tu Telegram con botón de aprobación
     const botToken = process.env.TELEGRAM_BOT_TOKEN;
     const chatId = process.env.TELEGRAM_CHAT_ID;
 
@@ -36,8 +55,8 @@ export async function POST(req: Request) {
         `• *Caso:* ${body.campana_titulo}`,
         `• *Donante:* ${body.donante_nombre}`,
         `• *Para el paciente:* S/ ${Number(body.monto_paciente).toFixed(2)}`,
-        `• *Propina Minka:* S/ ${Number(body.propina_plataforma).toFixed(2)}`,
-        `• *Método:* ${body.metodo_pago.toUpperCase()} | Op: \`${body.codigo_operacion}\``,
+        `• *Propina Minka:* S/ ${Number(body.propina_plataforma || 0).toFixed(2)}`,
+        `• *Método:* ${String(body.metodo_pago || '').toUpperCase()} | Op: \`${body.codigo_operacion}\``,
       ].join('\n');
 
       await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
@@ -59,8 +78,11 @@ export async function POST(req: Request) {
       });
     }
 
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, id: data.id });
   } catch (err: any) {
-    return NextResponse.json({ ok: false, error: err.message }, { status: 500 });
+    return NextResponse.json(
+      { ok: false, paso: 'catch_general', error: err?.message || 'Error desconocido' },
+      { status: 500 }
+    );
   }
 }
