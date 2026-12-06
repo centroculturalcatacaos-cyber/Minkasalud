@@ -1,10 +1,17 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
+function escaparHtml(valor: unknown): string {
+  return String(valor ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
 export async function POST(req: Request) {
   try {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
 
     if (!supabaseUrl || !serviceRoleKey) {
       return NextResponse.json(
@@ -39,33 +46,36 @@ export async function POST(req: Request) {
           ok: false,
           paso: 'insert_donaciones',
           error: error.message,
-          details: error.details,
-          hint: error.hint,
         },
         { status: 500 }
       );
     }
 
-    const botToken = process.env.TELEGRAM_BOT_TOKEN;
-    const chatId = process.env.TELEGRAM_CHAT_ID;
+    const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
+    const chatId = process.env.TELEGRAM_CHAT_ID?.trim();
 
-    if (botToken && chatId) {
+    let telegramOk = false;
+    let telegramError: string | null = null;
+
+    if (!botToken || !chatId) {
+      telegramError = 'Falta TELEGRAM_BOT_TOKEN o TELEGRAM_CHAT_ID';
+    } else {
       const texto = [
-        `🩺 *Nueva Donación - Minka Salud*`,
-        `• *Caso:* ${body.campana_titulo}`,
-        `• *Donante:* ${body.donante_nombre}`,
-        `• *Para el paciente:* S/ ${Number(body.monto_paciente).toFixed(2)}`,
-        `• *Propina Minka:* S/ ${Number(body.propina_plataforma || 0).toFixed(2)}`,
-        `• *Método:* ${String(body.metodo_pago || '').toUpperCase()} | Op: \`${body.codigo_operacion}\``,
+        `🩺 <b>Nueva Donación - Minka Salud</b>`,
+        `• <b>Caso:</b> ${escaparHtml(body.campana_titulo)}`,
+        `• <b>Donante:</b> ${escaparHtml(body.donante_nombre)}`,
+        `• <b>Para el paciente:</b> S/ ${Number(body.monto_paciente).toFixed(2)}`,
+        `• <b>Propina Minka:</b> S/ ${Number(body.propina_plataforma || 0).toFixed(2)}`,
+        `• <b>Método:</b> ${escaparHtml(String(body.metodo_pago || '').toUpperCase())} | Op: <code>${escaparHtml(body.codigo_operacion)}</code>`,
       ].join('\n');
 
-      await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+      const tgRes = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           chat_id: chatId,
           text: texto,
-          parse_mode: 'Markdown',
+          parse_mode: 'HTML',
           reply_markup: {
             inline_keyboard: [
               [
@@ -76,12 +86,24 @@ export async function POST(req: Request) {
           },
         }),
       });
+
+      const tgData = await tgRes.json().catch(() => ({}));
+      telegramOk = Boolean(tgRes.ok && tgData.ok);
+      if (!telegramOk) {
+        telegramError = tgData.description || `HTTP ${tgRes.status}`;
+      }
     }
 
-    return NextResponse.json({ ok: true, id: data.id });
-  } catch (err: any) {
+    return NextResponse.json({
+      ok: true,
+      id: data.id,
+      telegram_ok: telegramOk,
+      telegram_error: telegramError,
+    });
+  } catch (err: unknown) {
+    const mensaje = err instanceof Error ? err.message : 'Error desconocido';
     return NextResponse.json(
-      { ok: false, paso: 'catch_general', error: err?.message || 'Error desconocido' },
+      { ok: false, paso: 'catch_general', error: mensaje },
       { status: 500 }
     );
   }
