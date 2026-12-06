@@ -82,6 +82,7 @@ export async function POST(req: Request) {
     }
 
     let mensajeCallback = 'Acción procesada';
+    const aportePaciente = Number(donacion.monto_paciente) || 0;
 
     if (accion === 'aprobar') {
       if (donacion.estado !== 'aprobado') {
@@ -94,30 +95,7 @@ export async function POST(req: Request) {
           throw new Error(`Update donaciones: ${errUpdateDonacion.message}`);
         }
 
-        const { data: campana, error: errCampana } = await supabaseAdmin
-          .from('campanas')
-          .select('id, monto_recaudado')
-          .eq('id', donacion.campana_id)
-          .single();
-
-        if (errCampana || !campana) {
-          throw new Error(`Select campanas: ${errCampana?.message || 'no encontrada'}`);
-        }
-
-        const montoActual = Number(campana.monto_recaudado) || 0;
-        const aportePaciente = Number(donacion.monto_paciente) || 0;
-        const nuevoRecaudado = Number((montoActual + aportePaciente).toFixed(2));
-
-        const { error: errUpdateCampana } = await supabaseAdmin
-          .from('campanas')
-          .update({ monto_recaudado: nuevoRecaudado })
-          .eq('id', campana.id);
-
-        if (errUpdateCampana) {
-          throw new Error(`Update campanas: ${errUpdateCampana.message}`);
-        }
-
-        mensajeCallback = `✅ Sumado +S/ ${aportePaciente.toFixed(2)} (Total S/ ${nuevoRecaudado.toFixed(2)})`;
+        mensajeCallback = `✅ Aprobado y sumado +S/ ${aportePaciente.toFixed(2)}`;
       } else {
         mensajeCallback = 'ℹ️ Esta donación ya estaba aprobada';
       }
