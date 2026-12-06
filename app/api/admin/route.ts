@@ -14,6 +14,19 @@ function verificarClave(req: Request) {
   return authHeader === secret;
 }
 
+function generarSlug(titulo: string): string {
+  const base = String(titulo || 'caso-solidario')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 50);
+
+  const sufijo = Math.random().toString(36).substring(2, 7);
+  return `${base || 'caso'}-${sufijo}`;
+}
+
 // Obtener campañas y aliados existentes
 export async function GET(req: Request) {
   try {
@@ -89,7 +102,7 @@ export async function POST(req: Request) {
     }
 
     if (body.accion === 'guardar_campana') {
-      const payload = {
+      const payload: Record<string, any> = {
         titulo: body.titulo,
         paciente_nombre: body.paciente_nombre,
         edad: body.edad ? Number(body.edad) : null,
@@ -112,6 +125,7 @@ export async function POST(req: Request) {
       } else {
         const { error } = await supabase.from('campanas').insert({
           ...payload,
+          slug: generarSlug(body.titulo),
           monto_recaudado: 0,
         });
         if (error) throw error;
