@@ -84,13 +84,8 @@ export default async function HomePage() {
       {/* Vitrina Directa de Campañas */}
       <section className="mx-auto max-w-5xl space-y-8 px-4 py-6">
         {(!campanas || campanas.length === 0) && (
-          <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center space-y-2">
+          <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center">
             <p className="text-slate-600">Aún no hay campañas activas publicadas.</p>
-            <p className="text-xs font-mono text-red-600">
-              DEBUG → URL: {process.env.NEXT_PUBLIC_SUPABASE_URL ? 'OK' : 'VACÍA'} |
-              KEY: {process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ? 'OK' : 'VACÍA'} |
-              ERROR: {error ? error.message : 'Ninguno (0 filas)'}
-            </p>
           </div>
         )}
 
