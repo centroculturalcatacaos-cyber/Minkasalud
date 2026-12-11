@@ -3,6 +3,12 @@
 import { useState } from 'react';
 import Link from 'next/link';
 
+const WHATSAPP_BRIGADA_URL =
+  'https://wa.me/51948263586?text=' +
+  encodeURIComponent(
+    'Hola Brigada Médica Humanitaria / Minka Salud, necesito reportar una situación o pedir apoyo en el territorio.'
+  );
+
 export default function SiteFooter() {
   const [logoSrc, setLogoSrc] = useState('/brigada-medica-humanitaria.jpeg');
 
@@ -36,17 +42,25 @@ export default function SiteFooter() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 font-semibold text-slate-700">
-          <Link href="/" className="hover:text-orange-600">
+        <div className="flex flex-wrap items-center gap-2.5 text-xs font-semibold text-slate-700">
+          <a
+            href={WHATSAPP_BRIGADA_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="rounded-xl bg-emerald-600 px-3.5 py-2 font-bold text-white shadow-sm hover:bg-emerald-700"
+          >
+            WhatsApp Brigada (948 263 586)
+          </a>
+          <Link href="/" className="px-2 py-1 hover:text-orange-600">
             Campañas
           </Link>
-          <Link href="/red-territorial" className="hover:text-orange-600">
+          <Link href="/red-territorial" className="px-2 py-1 hover:text-orange-600">
             Red Territorial
           </Link>
-          <Link href="/emergencia" className="hover:text-orange-600">
+          <Link href="/emergencia" className="px-2 py-1 hover:text-orange-600">
             Reportar Emergencia
           </Link>
-          <Link href="/territorio" className="hover:text-orange-600">
+          <Link href="/territorio" className="px-2 py-1 hover:text-orange-600">
             Comando
           </Link>
         </div>
