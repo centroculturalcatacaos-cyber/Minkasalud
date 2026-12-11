@@ -1,4 +1,7 @@
-﻿import Link from 'next/link';
+﻿'use client';
+
+import Link from 'next/link';
+import BotonWhatsAppBrigada from '@/components/BotonWhatsAppBrigada';
 
 export default function SiteHeader() {
   return (
