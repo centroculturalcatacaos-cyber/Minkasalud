@@ -55,7 +55,7 @@ export default async function HomePage() {
 
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900">
-      {/* Barra superior minimalista con logo Solidario y accesos territoriales */}
+      {/* Barra superior con logo Solidario y accesos territoriales */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-2.5">
@@ -69,7 +69,7 @@ export default async function HomePage() {
                 Minka<span className="text-orange-500">Salud</span>
               </span>
               <span className="block text-[11px] font-medium text-slate-500">
-                Solidario · Salud comunitaria
+                Solidario · Salud y coordinación comunitaria
               </span>
             </div>
           </div>
@@ -108,14 +108,14 @@ export default async function HomePage() {
         </div>
       </header>
 
-      {/* Franja de acceso rápido para vecinos y líderes de sector */}
+      {/* Franja rápida para vecinos y líderes de sector */}
       <section className="mx-auto max-w-5xl px-4 pt-5">
         <div className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center">
           <div className="space-y-0.5">
             <p className="text-xs font-extrabold uppercase tracking-wider text-orange-600">
               Catacaos y Norte · Campañas y Coordinación Territorial
             </p>
-            <p className="text-xs sm:text-sm text-slate-700">
+            <p className="text-xs text-slate-700 sm:text-sm">
               Impulsa campañas médicas verificadas o coordina alertas por lluvias, río, criaderos
               y febriles con líderes de sector y brigadas.
             </p>
@@ -153,7 +153,7 @@ export default async function HomePage() {
 
         {campanas?.map((c: any) => {
           const donacionesAprobadas = donacionesPorCampana[c.id] || [];
-          const aliado = c.aliado_id ? aliadosPorId[c.id] : null;
+          const aliado = c.aliado_id ? aliadosPorId[c.aliado_id] : null;
           const esCompletada = c.estado === 'completada';
           const meta = Number(c.meta_monto) || 1;
           const baseCampana = Number(c.monto_recaudado) || 0;
