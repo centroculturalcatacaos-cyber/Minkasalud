@@ -316,6 +316,82 @@ export default function TerritorioComandoPage() {
     const okDistrito = filtroDistrito === 'todos' || r.provincia_distrito === filtroDistrito;
     return okRiesgo && okDistrito;
   });
+  const PIN_REQUERIDO = process.env.NEXT_PUBLIC_COMANDO_PIN || '2017';
+  const [autorizado, setAutorizado] = useState(false);
+  const [pinInput, setPinInput] = useState('');
+  const [pinError, setPinError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && sessionStorage.getItem('minka_comando_ok') === '1') {
+      setAutorizado(true);
+    }
+  }, []);
+
+  function desbloquearComando(e: React.FormEvent) {
+    e.preventDefault();
+    if (pinInput.trim() === PIN_REQUERIDO) {
+      setAutorizado(true);
+      setPinError(null);
+      if (typeof window !== 'undefined') {
+        sessionStorage.setItem('minka_comando_ok', '1');
+      }
+    } else {
+      setPinError('Clave de comando incorrecta.');
+    }
+  }
+
+  function bloquearComando() {
+    setAutorizado(false);
+    setPinInput('');
+    if (typeof window !== 'undefined') {
+      sessionStorage.removeItem('minka_comando_ok');
+    }
+  }
+
+  if (!autorizado) {
+    return (
+      <main className="min-h-screen bg-[#FAF8F5] text-slate-900 px-4 py-12 flex items-center justify-center"><div className="mx-auto max-w-6xl px-4 pt-3 flex justify-end"><button type="button" onClick={bloquearComando} className="rounded-lg border border-slate-300 bg-white px-3 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100">🔒 Bloquear Comando</button></div>
+        <form
+          onSubmit={desbloquearComando}
+          className="w-full max-w-sm rounded-3xl bg-white border border-slate-200 p-6 shadow-sm space-y-4"
+        >
+          <div className="space-y-1">
+            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-700">
+              Brigada Médica Humanitaria · Comando
+            </span>
+            <h1 className="text-xl font-extrabold text-[#0B1F3A]">Acceso Restringido</h1>
+            <p className="text-xs text-slate-600">
+              Ingresa la clave de coordinación para gestionar avisos, coordinadores de sector y entregas.
+            </p>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-slate-700 mb-1">
+              Clave de comando
+            </label>
+            <input
+              type="password"
+              inputMode="numeric"
+              value={pinInput}
+              onChange={(e) => setPinInput(e.target.value)}
+              placeholder="Ingresa tu PIN"
+              className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-[#0B1F3A] focus:outline-none"
+            />
+          </div>
+
+          {pinError && <p className="text-xs font-semibold text-rose-700">{pinError}</p>}
+
+          <button
+            type="submit"
+            className="w-full rounded-xl bg-[#0B1F3A] hover:bg-slate-800 text-white font-extrabold py-2.5 text-xs"
+          >
+            Entrar al Comando Territorial
+          </button>
+        </form>
+      </main>
+    );
+  }
+
 
   return (
     <main className="min-h-screen bg-[#FAF8F5] text-slate-900 px-4 py-6 sm:py-8">
