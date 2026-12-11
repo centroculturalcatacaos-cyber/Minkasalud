@@ -9,6 +9,9 @@ import {
   ShieldCheck,
   Search,
   Users,
+  UserPlus,
+  X,
+  CheckCircle2,
 } from 'lucide-react';
 import { supabasePublic } from '@/lib/supabase';
 
@@ -80,6 +83,20 @@ export default function RedTerritorialPublicaPage() {
   const [busqueda, setBusqueda] = useState('');
   const [regionFiltro, setRegionFiltro] = useState('todas');
   const [cargando, setCargando] = useState(true);
+
+  // Estado para postularse como Coordinador de Sector
+  const [modalAbierto, setModalAbierto] = useState(false);
+  const [nombrePostulante, setNombrePostulante] = useState('');
+  const [whatsappPostulante, setWhatsappPostulante] = useState('');
+  const [regionPostulante, setRegionPostulante] = useState('Piura');
+  const [distritoPostulante, setDistritoPostulante] = useState('Catacaos');
+  const [sectorPostulante, setSectorPostulante] = useState('');
+  const [zonaTipoPostulante, setZonaTipoPostulante] = useState('urbano');
+  const [rolPostulante, setRolPostulante] = useState('nodo_botiquin');
+  const [apoyoPostulante, setApoyoPostulante] = useState('');
+  const [enviandoPostulacion, setEnviandoPostulacion] = useState(false);
+  const [errorPostulacion, setErrorPostulacion] = useState<string | null>(null);
+  const [postulacionEnviada, setPostulacionEnviada] = useState(false);
 
   useEffect(() => {
     async function cargarVistaPublica() {
@@ -159,6 +176,52 @@ export default function RedTerritorialPublicaPage() {
     cargarVistaPublica();
   }, []);
 
+  async function enviarPostulacion(e: React.FormEvent) {
+    e.preventDefault();
+    if (!nombrePostulante.trim() || !whatsappPostulante.trim() || !sectorPostulante.trim()) {
+      setErrorPostulacion('Completa tu nombre, WhatsApp y el sector que deseas apoyar.');
+      return;
+    }
+
+    setEnviandoPostulacion(true);
+    setErrorPostulacion(null);
+
+    try {
+      const res = await fetch('/api/operacion', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          accion: 'postular_coordinador_sector',
+          coordinador: {
+            lider_nombre: nombrePostulante.trim(),
+            lider_whatsapp: whatsappPostulante.trim(),
+            region: regionPostulante.trim() || 'Piura',
+            provincia_distrito: distritoPostulante.trim() || 'Catacaos',
+            sector: sectorPostulante.trim(),
+            zona_tipo: zonaTipoPostulante,
+            rol_brigada: rolPostulante,
+            stock_resumen: apoyoPostulante.trim() || null,
+          },
+        }),
+      });
+
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || json?.ok === false) {
+        throw new Error(json?.error || 'No se pudo enviar tu solicitud.');
+      }
+
+      setPostulacionEnviada(true);
+      setNombrePostulante('');
+      setWhatsappPostulante('');
+      setSectorPostulante('');
+      setApoyoPostulante('');
+    } catch (err) {
+      setErrorPostulacion(err instanceof Error ? err.message : 'Error al enviar solicitud.');
+    } finally {
+      setEnviandoPostulacion(false);
+    }
+  }
+
   const regionesDisponibles = Array.from(
     new Set(nodos.map((n) => n.region).filter(Boolean))
   );
@@ -205,11 +268,24 @@ export default function RedTerritorialPublicaPage() {
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <Link
               href="/emergencia"
-              className="inline-flex items-center gap-2 rounded-2xl bg-[#EA580C] hover:bg-orange-700 text-white font-extrabold px-5 py-3 text-xs sm:text-sm transition shadow-sm"
+              className="inline-flex items-center gap-2 rounded-2xl bg-[#EA580C] hover:bg-orange-700 text-white font-extrabold px-4 py-3 text-xs sm:text-sm transition shadow-sm"
             >
               <AlertTriangle className="w-4 h-4" />
               <span>Reportar Emergencia / Aviso</span>
             </Link>
+
+            <button
+              type="button"
+              onClick={() => {
+                setPostulacionEnviada(false);
+                setErrorPostulacion(null);
+                setModalAbierto(true);
+              }}
+              className="inline-flex items-center gap-2 rounded-2xl border border-[#0B1F3A] bg-white hover:bg-slate-50 text-[#0B1F3A] font-extrabold px-4 py-3 text-xs sm:text-sm transition"
+            >
+              <UserPlus className="w-4 h-4 text-emerald-700" />
+              <span>Quiero ser Coordinador de Sector</span>
+            </button>
           </div>
         </header>
 
@@ -324,7 +400,7 @@ export default function RedTerritorialPublicaPage() {
                 Aún no hay coordinadores registrados en este filtro.
               </p>
               <p className="text-xs text-slate-600">
-                Puedes enviar tu aviso de forma directa desde la sección de emergencias.
+                Puedes enviar tu aviso desde emergencias o postular a un coordinador de sector.
               </p>
             </div>
           ) : (
@@ -380,6 +456,173 @@ export default function RedTerritorialPublicaPage() {
           )}
         </section>
       </div>
+
+      {/* Modal para postularse como Coordinador de Sector */}
+      {modalAbierto && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 px-4 py-6">
+          <div className="w-full max-w-lg rounded-3xl bg-white border border-slate-200 p-5 sm:p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+              <div>
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">
+                  Brigada Médica Humanitaria · Minka Salud
+                </span>
+                <h2 className="text-lg font-extrabold text-[#0B1F3A]">
+                  Quiero ser Coordinador de Sector
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalAbierto(false)}
+                className="rounded-xl border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100"
+                aria-label="Cerrar"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {postulacionEnviada ? (
+              <div className="rounded-2xl border border-emerald-300 bg-emerald-50 p-4 space-y-2 text-emerald-950">
+                <div className="flex items-center gap-2 font-extrabold text-sm">
+                  <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0" />
+                  <span>Solicitud enviada a coordinación</span>
+                </div>
+                <p className="text-xs leading-relaxed">
+                  Ya llegó el aviso a la Brigada para revisión. Una vez que se apruebe, aparecerás
+                  en la lista de Coordinadores por Sector.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setModalAbierto(false)}
+                  className="mt-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-4 py-2 text-xs"
+                >
+                  Listo
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={enviarPostulacion} className="space-y-3 text-xs">
+                {errorPostulacion && (
+                  <div className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 font-semibold text-rose-800">
+                    {errorPostulacion}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Nombre completo *</label>
+                    <input
+                      type="text"
+                      required
+                      value={nombrePostulante}
+                      onChange={(e) => setNombrePostulante(e.target.value)}
+                      placeholder="Ej. María Mendoza"
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">WhatsApp *</label>
+                    <input
+                      type="tel"
+                      required
+                      value={whatsappPostulante}
+                      onChange={(e) => setWhatsappPostulante(e.target.value)}
+                      placeholder="Ej. 948263586"
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Región</label>
+                    <input
+                      type="text"
+                      value={regionPostulante}
+                      onChange={(e) => setRegionPostulante(e.target.value)}
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Distrito</label>
+                    <input
+                      type="text"
+                      value={distritoPostulante}
+                      onChange={(e) => setDistritoPostulante(e.target.value)}
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Sector / Caserío *</label>
+                    <input
+                      type="text"
+                      required
+                      value={sectorPostulante}
+                      onChange={(e) => setSectorPostulante(e.target.value)}
+                      placeholder="Ej. Monte Sullón"
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Tipo de apoyo</label>
+                    <select
+                      value={rolPostulante}
+                      onChange={(e) => setRolPostulante(e.target.value)}
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                    >
+                      <option value="nodo_botiquin">Botiquín y Apoyo en Sector</option>
+                      <option value="salud_dengue">Coordinación Salud / Dengue</option>
+                      <option value="alerta_rio">Alerta de Río / Lluvia</option>
+                      <option value="drenaje">Prevención y Drenaje</option>
+                      <option value="evacuacion_rescate">Apoyo y Resguardo</option>
+                      <option value="logistica_albergue">Apoyo y Refugio</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Tipo de zona</label>
+                    <select
+                      value={zonaTipoPostulante}
+                      onChange={(e) => setZonaTipoPostulante(e.target.value)}
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                    >
+                      <option value="urbano">Urbano</option>
+                      <option value="caserio">Caserío / Rural</option>
+                      <option value="ribera">Ribera / Río</option>
+                      <option value="asentamiento">Asentamiento Humano</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Con qué apoyas en tu sector (opcional)
+                  </label>
+                  <input
+                    type="text"
+                    value={apoyoPostulante}
+                    onChange={(e) => setApoyoPostulante(e.target.value)}
+                    placeholder="Ej. Botiquín comunitario, aviso vecinal, movilidad"
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={enviandoPostulacion}
+                  className="w-full rounded-2xl bg-[#0B1F3A] hover:bg-slate-800 disabled:opacity-50 text-white font-extrabold py-3 text-xs sm:text-sm transition"
+                >
+                  {enviandoPostulacion ? 'Enviando solicitud...' : 'Enviar solicitud por Telegram'}
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </main>
   );
 }

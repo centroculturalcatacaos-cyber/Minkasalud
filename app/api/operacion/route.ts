@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+﻿import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
 function obtenerSupabaseAdmin() {
@@ -140,6 +140,93 @@ export async function POST(req: NextRequest) {
       }
 
       return NextResponse.json({ ok: true, data: reporteCreado });
+    }
+
+    if (accion === 'postular_coordinador_sector') {
+      const coord = body.coordinador ?? {};
+      const region = String(coord.region || 'Piura').trim();
+      const provinciaDistrito = String(coord.provincia_distrito || 'Catacaos').trim();
+      const sector = String(coord.sector ?? '').trim();
+      const liderNombre = String(coord.lider_nombre ?? '').trim();
+      const liderWhatsapp = String(coord.lider_whatsapp ?? '').trim();
+
+      if (!sector || !liderNombre || !liderWhatsapp) {
+        return NextResponse.json(
+          { ok: false, error: 'Nombre, WhatsApp y sector son obligatorios.' },
+          { status: 400 }
+        );
+      }
+
+      const { data: postulado, error: errPost } = await supabaseAdmin
+        .from('nodos_territoriales')
+        .insert({
+          region,
+          provincia_distrito: provinciaDistrito,
+          sector,
+          zona_tipo: String(coord.zona_tipo || 'urbano').trim(),
+          lider_nombre: liderNombre,
+          lider_whatsapp: liderWhatsapp,
+          rol_brigada: String(coord.rol_brigada || 'nodo_botiquin').trim(),
+          stock_resumen: coord.stock_resumen ? String(coord.stock_resumen).trim() : null,
+          activo: false,
+        })
+        .select()
+        .single();
+
+      if (errPost || !postulado) {
+        return NextResponse.json(
+          { ok: false, error: errPost?.message || 'No se pudo registrar la postulación.' },
+          { status: 400 }
+        );
+      }
+
+      const botToken = (
+        process.env.TELEGRAM_BOT_TOKEN ||
+        process.env.MINKA_TELEGRAM_BOT_TOKEN ||
+        ''
+      ).trim();
+      const chatId = (
+        process.env.TELEGRAM_CHAT_ID ||
+        process.env.MINKA_TELEGRAM_CHAT_ID ||
+        ''
+      ).trim();
+
+      if (botToken && chatId) {
+        const mensaje =
+          `🙋‍♂️ <b>MINKA SALUD · Nueva Postulación de Coordinador</b>\n` +
+          `• Nombre: <b>${liderNombre}</b>\n` +
+          `• Sector: <b>${provinciaDistrito} · ${sector}</b> (${region})\n` +
+          `• WhatsApp: <b>${liderWhatsapp}</b>\n` +
+          `• Rol: ${postulado.rol_brigada}\n` +
+          (postulado.stock_resumen ? `• Apoyo: <i>${postulado.stock_resumen}</i>\n` : '') +
+          `• Estado: <i>Pendiente de aprobación</i>`;
+
+        await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: chatId,
+            text: mensaje,
+            parse_mode: 'HTML',
+            reply_markup: {
+              inline_keyboard: [
+                [
+                  {
+                    text: '✅ Aprobar Coordinador',
+                    callback_data: `coord_aprobar:${postulado.id}`,
+                  },
+                  {
+                    text: '❌ Descartar',
+                    callback_data: `coord_rechazar:${postulado.id}`,
+                  },
+                ],
+              ],
+            },
+          }),
+        }).catch(() => {});
+      }
+
+      return NextResponse.json({ ok: true, data: postulado });
     }
 
     if (accion === 'crear_nodo_territorial') {
