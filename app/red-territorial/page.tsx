@@ -85,7 +85,6 @@ export default function RedTerritorialPublicaPage() {
   const [regionFiltro, setRegionFiltro] = useState('todas');
   const [cargando, setCargando] = useState(true);
 
-  // Modal 1: Postularse como Coordinador de Sector
   const [modalCoordAbierto, setModalCoordAbierto] = useState(false);
   const [nombrePostulante, setNombrePostulante] = useState('');
   const [whatsappPostulante, setWhatsappPostulante] = useState('');
@@ -99,7 +98,6 @@ export default function RedTerritorialPublicaPage() {
   const [errorPostulacion, setErrorPostulacion] = useState<string | null>(null);
   const [postulacionEnviada, setPostulacionEnviada] = useState(false);
 
-  // Modal 2: Profesionales de salud para brigadas y campañas médicas
   const [modalSaludAbierto, setModalSaludAbierto] = useState(false);
   const [profNombre, setProfNombre] = useState('');
   const [profEspecialidad, setProfEspecialidad] = useState('');
@@ -183,6 +181,15 @@ export default function RedTerritorialPublicaPage() {
         });
 
         setSectoresResumen(ordenados);
+
+        if (typeof window !== 'undefined') {
+          const params = new URLSearchParams(window.location.search);
+          if (params.get('brigada') === '1') {
+            setSaludEnviada(false);
+            setErrorSalud(null);
+            setModalSaludAbierto(true);
+          }
+        }
       } catch {
         // Mantiene la vista pública usable aunque falte alguna tabla o fila
       } finally {
@@ -323,7 +330,6 @@ export default function RedTerritorialPublicaPage() {
   return (
     <main className="min-h-screen bg-[#FAF8F5] text-slate-900 px-4 py-6 sm:py-8">
       <div className="max-w-5xl mx-auto space-y-6">
-        {/* Encabezado para vecinos, profesionales de salud y aliados */}
         <header className="rounded-3xl bg-white border border-slate-200 p-5 sm:p-7 shadow-sm flex flex-col gap-4">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="space-y-1.5">
@@ -379,7 +385,6 @@ export default function RedTerritorialPublicaPage() {
           </div>
         </header>
 
-        {/* Aviso sanitario claro para la comunidad */}
         <div className="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950 leading-relaxed">
           <strong>Orientación comunitaria:</strong> Los coordinadores de sector y brigadas apoyan
           en aviso temprano, coordinación local y campañas o apoyo con insumos;{' '}
@@ -387,7 +392,6 @@ export default function RedTerritorialPublicaPage() {
           dengue o emergencia grave, acude de inmediato al establecimiento de salud más cercano.
         </div>
 
-        {/* Buscador y filtro de región */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="sm:col-span-2 relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -414,7 +418,6 @@ export default function RedTerritorialPublicaPage() {
           </select>
         </div>
 
-        {/* Estado agregado por sector (sin datos personales de vecinos) */}
         <section className="rounded-3xl bg-white border border-slate-200 p-5 sm:p-6 space-y-3 shadow-sm">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base sm:text-lg font-extrabold text-[#0B1F3A]">
@@ -471,7 +474,6 @@ export default function RedTerritorialPublicaPage() {
           )}
         </section>
 
-        {/* Directorio de coordinadores por sector */}
         <section className="space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base sm:text-lg font-extrabold text-[#0B1F3A] flex items-center gap-2">
@@ -548,7 +550,6 @@ export default function RedTerritorialPublicaPage() {
         </section>
       </div>
 
-      {/* Modal 1: Postularse como Coordinador de Sector */}
       {modalCoordAbierto && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 px-4 py-6">
           <div className="w-full max-w-lg rounded-3xl bg-white border border-slate-200 p-5 sm:p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
@@ -715,7 +716,6 @@ export default function RedTerritorialPublicaPage() {
         </div>
       )}
 
-      {/* Modal 2: Profesionales de salud para brigadas y campañas médicas */}
       {modalSaludAbierto && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 px-4 py-6">
           <div className="w-full max-w-lg rounded-3xl bg-white border border-slate-200 p-5 sm:p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
