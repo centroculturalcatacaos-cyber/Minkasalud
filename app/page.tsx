@@ -55,60 +55,6 @@ export default async function HomePage() {
 
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900">
-      {/* Barra superior con logo Solidario y accesos territoriales */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div className="flex items-center gap-2.5">
-            <img
-              src="/Solidario.png"
-              alt="Solidario - Minka Salud"
-              className="h-9 w-9 rounded-xl object-cover shadow-sm"
-            />
-            <div className="leading-tight">
-              <span className="block text-base font-extrabold tracking-tight text-slate-900 sm:text-lg">
-                Minka<span className="text-orange-500">Salud</span>
-              </span>
-              <span className="block text-[11px] font-medium text-slate-500">
-                Solidario · Salud y coordinación comunitaria
-              </span>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
-            <span className="hidden rounded-full bg-emerald-50 px-3 py-1 font-medium text-emerald-700 md:inline-block">
-              100% de tu donación va al tratamiento
-            </span>
-            <Link
-              href="/red-territorial"
-              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-800 hover:bg-slate-50"
-            >
-              Red Territorial
-            </Link>
-            <Link
-              href="/emergencia"
-              className="rounded-lg bg-orange-600 px-3 py-1.5 font-bold text-white hover:bg-orange-700"
-            >
-              Reportar Emergencia
-            </Link>
-            <Link
-              href="/territorio"
-              className="rounded-lg border border-slate-300 bg-slate-900 px-3 py-1.5 font-semibold text-white hover:bg-slate-800"
-            >
-              Comando Líderes
-            </Link>
-            <a
-              href="https://wa.me/51955537731?text=Hola%20Minka%20Salud,%20quiero%20postular%20un%20caso%20m%C3%A9dico"
-              target="_blank"
-              rel="noreferrer"
-              className="rounded-lg border border-orange-200 bg-orange-50/70 px-3 py-1.5 font-semibold text-orange-700 hover:bg-orange-100"
-            >
-              + Postular caso
-            </a>
-          </div>
-        </div>
-      </header>
-
-      {/* Franja rápida para vecinos y líderes de sector */}
       <section className="mx-auto max-w-5xl px-4 pt-5">
         <div className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center">
           <div className="space-y-0.5">
@@ -143,7 +89,6 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Vitrina Directa de Campañas */}
       <section className="mx-auto max-w-5xl space-y-8 px-4 py-6">
         {(!campanas || campanas.length === 0) && (
           <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center">
@@ -171,7 +116,6 @@ export default async function HomePage() {
               className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
             >
               <div className="grid grid-cols-1 lg:grid-cols-12">
-                {/* Columna Izquierda: Foto + Sustento + Historia + Donantes */}
                 <div className="space-y-5 p-5 sm:p-7 lg:col-span-7">
                   <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
                     {esCompletada ? (
@@ -297,7 +241,6 @@ export default async function HomePage() {
                   </div>
                 </div>
 
-                {/* Columna Derecha: Meta + Barra + Flujo Directo para Donar */}
                 <div className="flex flex-col justify-between border-t border-slate-200 bg-slate-50/70 p-5 sm:p-7 lg:col-span-5 lg:border-l lg:border-t-0">
                   <div className="space-y-4">
                     <div>
