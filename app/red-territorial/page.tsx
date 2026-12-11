@@ -10,6 +10,7 @@ import {
   Search,
   Users,
   UserPlus,
+  Stethoscope,
   X,
   CheckCircle2,
 } from 'lucide-react';
@@ -84,8 +85,8 @@ export default function RedTerritorialPublicaPage() {
   const [regionFiltro, setRegionFiltro] = useState('todas');
   const [cargando, setCargando] = useState(true);
 
-  // Estado para postularse como Coordinador de Sector
-  const [modalAbierto, setModalAbierto] = useState(false);
+  // Modal 1: Postularse como Coordinador de Sector
+  const [modalCoordAbierto, setModalCoordAbierto] = useState(false);
   const [nombrePostulante, setNombrePostulante] = useState('');
   const [whatsappPostulante, setWhatsappPostulante] = useState('');
   const [regionPostulante, setRegionPostulante] = useState('Piura');
@@ -97,6 +98,22 @@ export default function RedTerritorialPublicaPage() {
   const [enviandoPostulacion, setEnviandoPostulacion] = useState(false);
   const [errorPostulacion, setErrorPostulacion] = useState<string | null>(null);
   const [postulacionEnviada, setPostulacionEnviada] = useState(false);
+
+  // Modal 2: Profesionales de salud para brigadas y campañas médicas
+  const [modalSaludAbierto, setModalSaludAbierto] = useState(false);
+  const [profNombre, setProfNombre] = useState('');
+  const [profEspecialidad, setProfEspecialidad] = useState('');
+  const [profColegiatura, setProfColegiatura] = useState('');
+  const [profWhatsapp, setProfWhatsapp] = useState('');
+  const [profRegion, setProfRegion] = useState('Piura');
+  const [profDistrito, setProfDistrito] = useState('Catacaos');
+  const [profSector, setProfSector] = useState('');
+  const [profModalidad, setProfModalidad] = useState('formar_brigada');
+  const [profDisponibilidad, setProfDisponibilidad] = useState('Fines de semana / Campañas');
+  const [profNotas, setProfNotas] = useState('');
+  const [enviandoSalud, setEnviandoSalud] = useState(false);
+  const [errorSalud, setErrorSalud] = useState<string | null>(null);
+  const [saludEnviada, setSaludEnviada] = useState(false);
 
   useEffect(() => {
     async function cargarVistaPublica() {
@@ -222,6 +239,63 @@ export default function RedTerritorialPublicaPage() {
     }
   }
 
+  async function enviarRegistroProfesional(e: React.FormEvent) {
+    e.preventDefault();
+    if (
+      !profNombre.trim() ||
+      !profEspecialidad.trim() ||
+      !profWhatsapp.trim() ||
+      !profSector.trim()
+    ) {
+      setErrorSalud(
+        'Completa nombre, profesión/especialidad, WhatsApp y sector o zona de campaña.'
+      );
+      return;
+    }
+
+    setEnviandoSalud(true);
+    setErrorSalud(null);
+
+    try {
+      const res = await fetch('/api/operacion', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          accion: 'postular_profesional_brigada',
+          profesional: {
+            nombre_completo: profNombre.trim(),
+            profesion_especialidad: profEspecialidad.trim(),
+            colegiatura: profColegiatura.trim() || null,
+            whatsapp: profWhatsapp.trim(),
+            region: profRegion.trim() || 'Piura',
+            provincia_distrito: profDistrito.trim() || 'Catacaos',
+            sector_o_zona: profSector.trim(),
+            modalidad: profModalidad,
+            disponibilidad: profDisponibilidad.trim() || 'Por coordinar',
+            notas: profNotas.trim() || null,
+          },
+        }),
+      });
+
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || json?.ok === false) {
+        throw new Error(json?.error || 'No se pudo registrar tu disponibilidad.');
+      }
+
+      setSaludEnviada(true);
+      setProfNombre('');
+      setProfEspecialidad('');
+      setProfColegiatura('');
+      setProfWhatsapp('');
+      setProfSector('');
+      setProfNotas('');
+    } catch (err) {
+      setErrorSalud(err instanceof Error ? err.message : 'Error al enviar registro.');
+    } finally {
+      setEnviandoSalud(false);
+    }
+  }
+
   const regionesDisponibles = Array.from(
     new Set(nodos.map((n) => n.region).filter(Boolean))
   );
@@ -249,26 +323,29 @@ export default function RedTerritorialPublicaPage() {
   return (
     <main className="min-h-screen bg-[#FAF8F5] text-slate-900 px-4 py-6 sm:py-8">
       <div className="max-w-5xl mx-auto space-y-6">
-        {/* Encabezado para vecinos y aliados */}
-        <header className="rounded-3xl bg-white border border-slate-200 p-5 sm:p-7 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1.5">
-            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-700">
-              <ShieldCheck className="w-4 h-4" />
-              Minka Salud · Brigada Médica Humanitaria
-            </span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A]">
-              Coordinadores por Sector y Estado del Territorio
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-600 max-w-2xl">
-              Ubica al coordinador de tu sector en Catacaos y otras zonas del norte ante lluvias,
-              crecida de río o fiebre/dengue, o envía un aviso rápido en segundos.
-            </p>
+        {/* Encabezado para vecinos, profesionales de salud y aliados */}
+        <header className="rounded-3xl bg-white border border-slate-200 p-5 sm:p-7 shadow-sm flex flex-col gap-4">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="space-y-1.5">
+              <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-700">
+                <ShieldCheck className="w-4 h-4" />
+                Minka Salud · Brigada Médica Humanitaria
+              </span>
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A]">
+                Coordinadores por Sector y Estado del Territorio
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-600 max-w-2xl">
+                Ubica al coordinador de tu sector en Catacaos y otras zonas del norte ante lluvias,
+                crecida de río o fiebre/dengue, envía un aviso rápido, súmate como coordinador o
+                regístrate para formar brigadas y campañas médicas.
+              </p>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-2.5 pt-1">
             <Link
               href="/emergencia"
-              className="inline-flex items-center gap-2 rounded-2xl bg-[#EA580C] hover:bg-orange-700 text-white font-extrabold px-4 py-3 text-xs sm:text-sm transition shadow-sm"
+              className="inline-flex items-center gap-2 rounded-2xl bg-[#EA580C] hover:bg-orange-700 text-white font-extrabold px-4 py-2.5 text-xs sm:text-sm transition shadow-sm"
             >
               <AlertTriangle className="w-4 h-4" />
               <span>Reportar Emergencia / Aviso</span>
@@ -279,12 +356,25 @@ export default function RedTerritorialPublicaPage() {
               onClick={() => {
                 setPostulacionEnviada(false);
                 setErrorPostulacion(null);
-                setModalAbierto(true);
+                setModalCoordAbierto(true);
               }}
-              className="inline-flex items-center gap-2 rounded-2xl border border-[#0B1F3A] bg-white hover:bg-slate-50 text-[#0B1F3A] font-extrabold px-4 py-3 text-xs sm:text-sm transition"
+              className="inline-flex items-center gap-2 rounded-2xl border border-[#0B1F3A] bg-white hover:bg-slate-50 text-[#0B1F3A] font-extrabold px-4 py-2.5 text-xs sm:text-sm transition"
             >
               <UserPlus className="w-4 h-4 text-emerald-700" />
               <span>Quiero ser Coordinador de Sector</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setSaludEnviada(false);
+                setErrorSalud(null);
+                setModalSaludAbierto(true);
+              }}
+              className="inline-flex items-center gap-2 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold px-4 py-2.5 text-xs sm:text-sm transition shadow-sm"
+            >
+              <Stethoscope className="w-4 h-4" />
+              <span>Sumarme a Brigadas y Campañas</span>
             </button>
           </div>
         </header>
@@ -292,7 +382,7 @@ export default function RedTerritorialPublicaPage() {
         {/* Aviso sanitario claro para la comunidad */}
         <div className="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950 leading-relaxed">
           <strong>Orientación comunitaria:</strong> Los coordinadores de sector y brigadas apoyan
-          en aviso temprano, coordinación local y apoyo con insumos;{' '}
+          en aviso temprano, coordinación local y campañas o apoyo con insumos;{' '}
           <strong>no sustituyen la evaluación ni receta médica</strong>. Ante signos de alarma por
           dengue o emergencia grave, acude de inmediato al establecimiento de salud más cercano.
         </div>
@@ -400,7 +490,8 @@ export default function RedTerritorialPublicaPage() {
                 Aún no hay coordinadores registrados en este filtro.
               </p>
               <p className="text-xs text-slate-600">
-                Puedes enviar tu aviso desde emergencias o postular a un coordinador de sector.
+                Puedes enviar tu aviso desde emergencias, postular como coordinador o sumarte a
+                brigadas médicas.
               </p>
             </div>
           ) : (
@@ -457,8 +548,8 @@ export default function RedTerritorialPublicaPage() {
         </section>
       </div>
 
-      {/* Modal para postularse como Coordinador de Sector */}
-      {modalAbierto && (
+      {/* Modal 1: Postularse como Coordinador de Sector */}
+      {modalCoordAbierto && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 px-4 py-6">
           <div className="w-full max-w-lg rounded-3xl bg-white border border-slate-200 p-5 sm:p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
@@ -472,7 +563,7 @@ export default function RedTerritorialPublicaPage() {
               </div>
               <button
                 type="button"
-                onClick={() => setModalAbierto(false)}
+                onClick={() => setModalCoordAbierto(false)}
                 className="rounded-xl border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100"
                 aria-label="Cerrar"
               >
@@ -492,7 +583,7 @@ export default function RedTerritorialPublicaPage() {
                 </p>
                 <button
                   type="button"
-                  onClick={() => setModalAbierto(false)}
+                  onClick={() => setModalCoordAbierto(false)}
                   className="mt-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-4 py-2 text-xs"
                 >
                   Listo
@@ -617,6 +708,201 @@ export default function RedTerritorialPublicaPage() {
                   className="w-full rounded-2xl bg-[#0B1F3A] hover:bg-slate-800 disabled:opacity-50 text-white font-extrabold py-3 text-xs sm:text-sm transition"
                 >
                   {enviandoPostulacion ? 'Enviando solicitud...' : 'Enviar solicitud por Telegram'}
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Modal 2: Profesionales de salud para brigadas y campañas médicas */}
+      {modalSaludAbierto && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 px-4 py-6">
+          <div className="w-full max-w-lg rounded-3xl bg-white border border-slate-200 p-5 sm:p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+              <div>
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">
+                  Equipo Asistencial · Brigada Médica Humanitaria
+                </span>
+                <h2 className="text-lg font-extrabold text-[#0B1F3A]">
+                  Brigadas y Campañas Médicas
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalSaludAbierto(false)}
+                className="rounded-xl border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100"
+                aria-label="Cerrar"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {saludEnviada ? (
+              <div className="rounded-2xl border border-emerald-300 bg-emerald-50 p-4 space-y-2 text-emerald-950">
+                <div className="flex items-center gap-2 font-extrabold text-sm">
+                  <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0" />
+                  <span>Registro enviado a coordinación médica</span>
+                </div>
+                <p className="text-xs leading-relaxed">
+                  Gracias por sumarte. Llegó el aviso a la Brigada para coordinar contigo la
+                  formación de brigadas o próximas campañas médicas.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setModalSaludAbierto(false)}
+                  className="mt-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-4 py-2 text-xs"
+                >
+                  Listo
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={enviarRegistroProfesional} className="space-y-3 text-xs">
+                {errorSalud && (
+                  <div className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 font-semibold text-rose-800">
+                    {errorSalud}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">
+                      Nombre completo *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={profNombre}
+                      onChange={(e) => setProfNombre(e.target.value)}
+                      placeholder="Ej. Dra. Lucía Paredes"
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">WhatsApp *</label>
+                    <input
+                      type="tel"
+                      required
+                      value={profWhatsapp}
+                      onChange={(e) => setProfWhatsapp(e.target.value)}
+                      placeholder="Ej. 969123456"
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">
+                      Profesión / Especialidad *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={profEspecialidad}
+                      onChange={(e) => setProfEspecialidad(e.target.value)}
+                      placeholder="Ej. Medicina / Pediatría / Enfermería"
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">
+                      CMP / Colegiatura (opcional)
+                    </label>
+                    <input
+                      type="text"
+                      value={profColegiatura}
+                      onChange={(e) => setProfColegiatura(e.target.value)}
+                      placeholder="Ej. CMP 012345 / CEP / Interno"
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Región</label>
+                    <input
+                      type="text"
+                      value={profRegion}
+                      onChange={(e) => setProfRegion(e.target.value)}
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Distrito</label>
+                    <input
+                      type="text"
+                      value={profDistrito}
+                      onChange={(e) => setProfDistrito(e.target.value)}
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">
+                      Sector / Zona de apoyo *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={profSector}
+                      onChange={(e) => setProfSector(e.target.value)}
+                      placeholder="Ej. Catacaos / Narihualá"
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Cómo deseas participar</label>
+                    <select
+                      value={profModalidad}
+                      onChange={(e) => setProfModalidad(e.target.value)}
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                    >
+                      <option value="formar_brigada">Formar / liderar brigada médica</option>
+                      <option value="campanas_medicas">Participar en campañas médicas</option>
+                      <option value="ambos">Formar brigada y hacer campañas</option>
+                      <option value="orientacion_dengue">Orientación febriles / dengue</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Disponibilidad</label>
+                    <input
+                      type="text"
+                      value={profDisponibilidad}
+                      onChange={(e) => setProfDisponibilidad(e.target.value)}
+                      placeholder="Ej. Sábados / Tardes / Emergencias"
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Comentario o insumos que puedes aportar (opcional)
+                  </label>
+                  <input
+                    type="text"
+                    value={profNotas}
+                    onChange={(e) => setProfNotas(e.target.value)}
+                    placeholder="Ej. Triage, ecografía, despistaje, apoyo con colegas"
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={enviandoSalud}
+                  className="w-full rounded-2xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white font-extrabold py-3 text-xs sm:text-sm transition"
+                >
+                  {enviandoSalud ? 'Registrando...' : 'Registrarme para Brigadas y Campañas'}
                 </button>
               </form>
             )}
