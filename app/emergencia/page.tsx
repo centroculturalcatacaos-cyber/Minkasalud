@@ -48,11 +48,20 @@ const REGIONES_NORTE = [
 ];
 
 const DISTRITOS_POR_REGION: Record<string, string[]> = {
-  Piura: ['Catacaos', 'Piura', 'Castilla', 'VeintisÃ©is de Octubre', 'Sullana', 'Sechura', 'La Arena', 'La UniÃ³n'],
+  Piura: [
+    'Catacaos',
+    'Piura',
+    'Castilla',
+    'Veintiséis de Octubre',
+    'Sullana',
+    'Sechura',
+    'La Arena',
+    'La Unión',
+  ],
   Tumbes: ['Tumbes', 'Zarumilla', 'Contralmirante Villar'],
-  Lambayeque: ['Chiclayo', 'Lambayeque', 'JosÃ© Leonardo Ortiz', 'FerreÃ±afe'],
-  'La Libertad': ['Trujillo', 'ChepÃ©n', 'Pacasmayo', 'VirÃº'],
-  Cajamarca: ['Cajamarca', 'JaÃ©n', 'Chota'],
+  Lambayeque: ['Chiclayo', 'Lambayeque', 'José Leonardo Ortiz', 'Ferreñafe'],
+  'La Libertad': ['Trujillo', 'Chepén', 'Pacasmayo', 'Virú'],
+  Cajamarca: ['Cajamarca', 'Jaén', 'Chota'],
   Ancash: ['Chimbote', 'Nuevo Chimbote', 'Casma', 'Huaraz'],
 };
 
@@ -82,14 +91,14 @@ const TIPOS_EVENTO: {
   },
   {
     id: 'alerta_rio',
-    label: 'Crecida / Riesgo de RÃ­o',
-    sub: 'Desborde, ribera vulnerable o evacuaciÃ³n',
+    label: 'Crecida / Riesgo de Río',
+    sub: 'Desborde, ribera vulnerable o evacuación',
     icono: Radio,
   },
   {
     id: 'solicitud_insumo',
     label: 'Apoyo / Insumo en Sector',
-    sub: 'BotiquÃ­n, repelente, agua o kit bÃ¡sico',
+    sub: 'Botiquín, repelente, agua o kit básico',
     icono: Package,
   },
 ];
@@ -104,21 +113,21 @@ const NIVELES_RIESGO: {
   {
     id: 'verde',
     titulo: 'Leve / Preventivo',
-    guia: 'Seguimiento comunitario, reporte preventivo o insumo bÃ¡sico sin urgencia vital.',
+    guia: 'Seguimiento comunitario, reporte preventivo o insumo básico sin urgencia vital.',
     claseBoton: 'border-emerald-300 bg-emerald-50 text-emerald-950',
     claseActivo: 'border-emerald-600 bg-emerald-600 text-white ring-2 ring-emerald-300',
   },
   {
     id: 'ambar',
-    titulo: 'AtenciÃ³n Prioritaria',
-    guia: 'Fiebre persistente, aniego en vivienda o coordinaciÃ³n pronta con nodo de sector.',
+    titulo: 'Atención Prioritaria',
+    guia: 'Fiebre persistente, aniego en vivienda o coordinación pronta con nodo de sector.',
     claseBoton: 'border-amber-300 bg-amber-50 text-amber-950',
     claseActivo: 'border-amber-500 bg-amber-500 text-slate-950 ring-2 ring-amber-300',
   },
   {
     id: 'rojo',
-    titulo: 'Alarma / DerivaciÃ³n Urgente',
-    guia: 'Signos de alarma (sangrado, dolor abdominal intenso, vÃ³mitos persistentes, desmayo) o riesgo inminente: acudir a establecimiento de salud o emergencia.',
+    titulo: 'Alarma / Derivación Urgente',
+    guia: 'Signos de alarma (sangrado, dolor abdominal intenso, vómitos persistentes, desmayo) o riesgo inminente: acudir a establecimiento de salud o emergencia.',
     claseBoton: 'border-rose-300 bg-rose-50 text-rose-950',
     claseActivo: 'border-rose-600 bg-rose-600 text-white ring-2 ring-rose-300',
   },
@@ -165,7 +174,7 @@ export default function EmergenciaTerritorialPage() {
 
         setNodos((data ?? []) as NodoTerritorial[]);
       } catch {
-        // Si aÃºn no se crea la tabla en Supabase, el formulario sigue operativo
+        // Si aún no se crea la tabla en Supabase, el formulario sigue operativo
       }
     }
     cargarNodos();
@@ -191,7 +200,7 @@ export default function EmergenciaTerritorialPage() {
   async function enviarReporte(e: React.FormEvent) {
     e.preventDefault();
     if (!sector.trim() || !descripcion.trim()) {
-      setErrorMsg('Indica el sector/caserÃ­o y quÃ© estÃ¡ ocurriendo o quÃ© apoyo necesitas.');
+      setErrorMsg('Indica el sector/caserío y qué está ocurriendo o qué apoyo necesitas.');
       return;
     }
 
@@ -238,7 +247,7 @@ export default function EmergenciaTerritorialPage() {
   const waLider = nodoSugerido
     ? urlWhatsApp(
         nodoSugerido.lider_whatsapp,
-        `Hola ${nodoSugerido.lider_nombre}, reporto desde ${provinciaDistrito} Â· Sector ${sector || nodoSugerido.sector} (${region}) vÃ­a Minka Salud: ${descripcion || 'solicitud de apoyo/coordinaciÃ³n'}.`
+        `Hola ${nodoSugerido.lider_nombre}, reporto desde ${provinciaDistrito} · Sector ${sector || nodoSugerido.sector} (${region}) vía Minka Salud: ${descripcion || 'solicitud de apoyo/coordinación'}.`
       )
     : null;
 
@@ -249,14 +258,14 @@ export default function EmergenciaTerritorialPage() {
           <div className="space-y-1">
             <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-700">
               <ShieldAlert className="w-4 h-4" />
-              Minka Salud Â· Red Territorial Norte
+              Minka Salud · Red Territorial Norte
             </span>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A]">
-              Reporte RÃ¡pido Â· Lluvias, RÃ­o y Dengue
+              Reporte Rápido · Lluvias, Río y Dengue
             </h1>
             <p className="text-xs sm:text-sm text-slate-600">
-              Canal Ã¡gil para Catacaos y el norte: conecta reportes de campo con lÃ­deres de sector,
-              brigadas y orientaciÃ³n de salud.
+              Canal ágil para Catacaos y el norte: conecta reportes de campo con líderes de sector,
+              brigadas y orientación de salud.
             </p>
           </div>
 
@@ -270,9 +279,9 @@ export default function EmergenciaTerritorialPage() {
         </header>
 
         <div className="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950 leading-relaxed">
-          <strong>OrientaciÃ³n comunitaria y sanitaria:</strong> Los lÃ­deres de sector y voluntarios
-          apoyan en alerta temprana, logÃ­stica cercana y orientaciÃ³n de semÃ¡foro;{' '}
-          <strong>no reemplazan el diagnÃ³stico ni la receta mÃ©dica</strong>. Ante signos de alarma
+          <strong>Orientación comunitaria y sanitaria:</strong> Los líderes de sector y voluntarios
+          apoyan en alerta temprana, logística cercana y orientación de semáforo;{' '}
+          <strong>no reemplazan el diagnóstico ni la receta médica</strong>. Ante signos de alarma
           de dengue o emergencia grave, acude de inmediato a un establecimiento de salud.
         </div>
 
@@ -280,11 +289,11 @@ export default function EmergenciaTerritorialPage() {
           <div className="rounded-2xl border border-emerald-400 bg-emerald-50 p-4 space-y-2 text-emerald-950">
             <div className="flex items-center gap-2 font-extrabold text-sm">
               <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0" />
-              <span>Reporte registrado y enviado a coordinaciÃ³n</span>
+              <span>Reporte registrado y enviado a coordinación</span>
             </div>
             <p className="text-xs leading-relaxed">
-              Tu aviso para <strong>{provinciaDistrito} Â· {sector}</strong> ({region}) ya quedÃ³
-              registrado para asignaciÃ³n de sector o seguimiento.
+              Tu aviso para <strong>{provinciaDistrito} · {sector}</strong> ({region}) ya quedó
+              registrado para asignación de sector o seguimiento.
             </p>
             {waLider && nodoSugerido && (
               <a
@@ -294,7 +303,7 @@ export default function EmergenciaTerritorialPage() {
                 className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-4 py-2 text-xs transition"
               >
                 <PhoneCall className="w-4 h-4" />
-                <span>Avisar tambiÃ©n al LÃ­der de Sector ({nodoSugerido.lider_nombre})</span>
+                <span>Avisar también al Líder de Sector ({nodoSugerido.lider_nombre})</span>
               </a>
             )}
           </div>
@@ -310,17 +319,17 @@ export default function EmergenciaTerritorialPage() {
           onSubmit={enviarReporte}
           className="rounded-3xl bg-white border border-slate-200 p-5 sm:p-6 shadow-sm space-y-5"
         >
-          {/* 1. UbicaciÃ³n territorial */}
+          {/* 1. Ubicación territorial */}
           <div className="space-y-3">
             <h2 className="text-sm font-extrabold uppercase tracking-wider text-[#0B1F3A] flex items-center gap-1.5">
               <MapPin className="w-4 h-4 text-[#EA580C]" />
-              1. UbicaciÃ³n del Sector
+              1. Ubicación del Sector
             </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  RegiÃ³n *
+                  Región *
                 </label>
                 <select
                   value={region}
@@ -357,14 +366,14 @@ export default function EmergenciaTerritorialPage() {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Sector, asentamiento, caserÃ­o o zona *
+                  Sector, asentamiento, caserío o zona *
                 </label>
                 <input
                   type="text"
                   required
                   value={sector}
                   onChange={(e) => setSector(e.target.value)}
-                  placeholder="Ej. Monte SullÃ³n, NarihualÃ¡, Casco Urbano..."
+                  placeholder="Ej. Monte Sullón, Narihualá, Casco Urbano..."
                   className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0B1F3A] focus:outline-none"
                 />
               </div>
@@ -390,7 +399,7 @@ export default function EmergenciaTerritorialPage() {
                     Nodo activo en zona: {nodoSugerido.sector}
                   </span>{' '}
                   <span className="text-slate-600">
-                    Â· LÃ­der/Enlace: <strong>{nodoSugerido.lider_nombre}</strong>
+                    · Líder/Enlace: <strong>{nodoSugerido.lider_nombre}</strong>
                   </span>
                   {nodoSugerido.stock_resumen && (
                     <p className="text-[11px] text-slate-500 mt-0.5">
@@ -454,10 +463,10 @@ export default function EmergenciaTerritorialPage() {
             </div>
           </div>
 
-          {/* 3. SemÃ¡foro de prioridad */}
+          {/* 3. Semáforo de prioridad */}
           <div className="space-y-2.5">
             <h2 className="text-sm font-extrabold uppercase tracking-wider text-[#0B1F3A]">
-              3. SemÃ¡foro de Prioridad
+              3. Semáforo de Prioridad
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               {NIVELES_RIESGO.map((niv) => {
@@ -492,14 +501,14 @@ export default function EmergenciaTerritorialPage() {
             </h2>
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Â¿QuÃ© sucede o quÃ© apoyo/insumo se requiere? *
+                ¿Qué sucede o qué apoyo/insumo se requiere? *
               </label>
               <textarea
                 rows={3}
                 required
                 value={descripcion}
                 onChange={(e) => setDescripcion(e.target.value)}
-                placeholder="Ej. Vecino con fiebre hace 2 dÃ­as y criaderos tras lluvia, o agua estancada en calle principal..."
+                placeholder="Ej. Vecino con fiebre hace 2 días y criaderos tras lluvia, o agua estancada en calle principal..."
                 className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0B1F3A] focus:outline-none"
               />
             </div>
@@ -513,7 +522,7 @@ export default function EmergenciaTerritorialPage() {
                   type="text"
                   value={contactoNombre}
                   onChange={(e) => setContactoNombre(e.target.value)}
-                  placeholder="Tu nombre o lÃ­der vecinal"
+                  placeholder="Tu nombre o líder vecinal"
                   className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0B1F3A] focus:outline-none"
                 />
               </div>

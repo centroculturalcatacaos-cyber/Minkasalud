@@ -1,4 +1,4 @@
-import Link from 'next/link';
+﻿import Link from 'next/link';
 
 export default function SiteHeader() {
   return (
@@ -21,9 +21,6 @@ export default function SiteHeader() {
         </Link>
 
         <nav className="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
-          <span className="hidden rounded-full bg-emerald-50 px-3 py-1 font-medium text-emerald-700 md:inline-block">
-            100% de tu donación va al tratamiento
-          </span>
           <Link
             href="/"
             className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-800 hover:bg-slate-50"
