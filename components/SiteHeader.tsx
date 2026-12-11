@@ -21,6 +21,10 @@ export default function SiteHeader() {
         </Link>
 
         <nav className="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+          <BotonWhatsAppBrigada
+            label="WhatsApp · Reportar / Mapa FEN"
+            mensaje="Hola Brigada Médica Humanitaria / Minka Salud, quiero reportar un caso o punto de riesgo en mi sector: "
+          />
           <Link
             href="/"
             className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-800 hover:bg-slate-50"
