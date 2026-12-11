@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+﻿import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
 export async function POST(req: Request) {
@@ -8,7 +8,10 @@ export async function POST(req: Request) {
   try {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
-    botToken = process.env.TELEGRAM_BOT_TOKEN?.trim() || '';
+    botToken =
+      process.env.TELEGRAM_BOT_TOKEN?.trim() ||
+      process.env.MINKA_TELEGRAM_BOT_TOKEN?.trim() ||
+      '';
 
     if (!supabaseUrl || !serviceRoleKey) {
       return NextResponse.json(
@@ -28,7 +31,119 @@ export async function POST(req: Request) {
     callbackId = String(callback.id || '');
     const rawData = String(callback.data);
 
-    // Acciones de reportes territoriales (Dengue, Lluvias, Río, Insumos)
+    if (rawData.startsWith('coord_aprobar:') || rawData.startsWith('coord_rechazar:')) {
+      const [accionCoord, coordId] = rawData.split(':');
+
+      if (!coordId) {
+        throw new Error('ID de coordinador inválido');
+      }
+
+      if (accionCoord === 'coord_aprobar') {
+        const { data: coordAprobado, error: errCoord } = await supabaseAdmin
+          .from('nodos_territoriales')
+          .update({ activo: true })
+          .eq('id', coordId)
+          .select('lider_nombre, sector, provincia_distrito')
+          .maybeSingle();
+
+        if (errCoord) {
+          throw new Error(`Aprobar coordinador: ${errCoord.message}`);
+        }
+
+        if (botToken && callbackId) {
+          await fetch(`https://api.telegram.org/bot${botToken}/answerCallbackQuery`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              callback_query_id: callbackId,
+              text: '✅ Coordinador aprobado y activo',
+            }),
+          });
+
+          const chatId = callback.message?.chat?.id;
+          const messageId = callback.message?.message_id;
+
+          if (chatId && messageId) {
+            await fetch(`https://api.telegram.org/bot${botToken}/editMessageReplyMarkup`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                chat_id: chatId,
+                message_id: messageId,
+                reply_markup: { inline_keyboard: [] },
+              }),
+            });
+
+            const detalleCoord = coordAprobado
+              ? `<b>${coordAprobado.lider_nombre}</b> (${coordAprobado.provincia_distrito} · ${coordAprobado.sector})`
+              : `<code>${coordId.slice(0, 8)}</code>`;
+
+            await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                chat_id: chatId,
+                text: `✅ Coordinador de sector aprobado: ${detalleCoord}`,
+                parse_mode: 'HTML',
+              }),
+            });
+          }
+        }
+
+        return NextResponse.json({ ok: true });
+      }
+
+      if (accionCoord === 'coord_rechazar') {
+        const { error: errRechazarCoord } = await supabaseAdmin
+          .from('nodos_territoriales')
+          .delete()
+          .eq('id', coordId)
+          .eq('activo', false);
+
+        if (errRechazarCoord) {
+          throw new Error(`Descartar coordinador: ${errRechazarCoord.message}`);
+        }
+
+        if (botToken && callbackId) {
+          await fetch(`https://api.telegram.org/bot${botToken}/answerCallbackQuery`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              callback_query_id: callbackId,
+              text: '❌ Postulación descartada',
+            }),
+          });
+
+          const chatId = callback.message?.chat?.id;
+          const messageId = callback.message?.message_id;
+
+          if (chatId && messageId) {
+            await fetch(`https://api.telegram.org/bot${botToken}/editMessageReplyMarkup`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                chat_id: chatId,
+                message_id: messageId,
+                reply_markup: { inline_keyboard: [] },
+              }),
+            });
+
+            await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                chat_id: chatId,
+                text: `❌ Postulación de coordinador <code>${coordId.slice(0, 8)}</code> descartada.`,
+                parse_mode: 'HTML',
+              }),
+            });
+          }
+        }
+
+        return NextResponse.json({ ok: true });
+      }
+    }
+
     if (
       rawData.startsWith('rep_ruta:') ||
       rawData.startsWith('rep_derivar:') ||
