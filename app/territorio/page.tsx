@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -67,7 +67,7 @@ const ETIQUETA_EVENTO: Record<string, string> = {
   dengue_febril: 'Fiebre / Dengue',
   criadero: 'Criadero',
   lluvia_aniego: 'Lluvia / Aniego',
-  alerta_rio: 'Río / Crecida',
+  alerta_rio: 'RÃ­o / Crecida',
   solicitud_insumo: 'Insumo / Apoyo',
 };
 
@@ -89,7 +89,7 @@ export default function TerritorioComandoPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [avisoOk, setAvisoOk] = useState<string | null>(null);
 
-  // Formulario rápido para nuevo nodo/líder de sector
+  // Formulario rÃ¡pido para nuevo nodo/lÃ­der de sector
   const [regionNodo, setRegionNodo] = useState('Piura');
   const [distritoNodo, setDistritoNodo] = useState('Catacaos');
   const [sectorNodo, setSectorNodo] = useState('');
@@ -100,7 +100,7 @@ export default function TerritorioComandoPage() {
   const [stockResumen, setStockResumen] = useState('');
   const [guardandoNodo, setGuardandoNodo] = useState(false);
 
-  // Formulario de entregas en última milla y reposición de botiquines
+  // Formulario de entregas en Ãºltima milla y reposiciÃ³n de botiquines
   const [nodoEntregaId, setNodoEntregaId] = useState('');
   const [tipoMovimiento, setTipoMovimiento] = useState<'entrega' | 'reposicion_botiquin'>('entrega');
   const [insumosDetalle, setInsumosDetalle] = useState('');
@@ -159,7 +159,7 @@ export default function TerritorioComandoPage() {
   async function crearNodo(e: React.FormEvent) {
     e.preventDefault();
     if (!sectorNodo.trim() || !liderNombre.trim() || !liderWhatsapp.trim()) {
-      setErrorMsg('Completa sector, nombre del líder y WhatsApp para registrar el nodo.');
+      setErrorMsg('Completa sector, nombre del lÃ­der y WhatsApp para registrar el nodo.');
       return;
     }
 
@@ -190,7 +190,7 @@ export default function TerritorioComandoPage() {
         throw new Error(json?.error || 'No se pudo guardar el nodo.');
       }
 
-      setAvisoOk(`Nodo registrado en ${distritoNodo} · ${sectorNodo.trim()}.`);
+      setAvisoOk(`Nodo registrado en ${distritoNodo} Â· ${sectorNodo.trim()}.`);
       setSectorNodo('');
       setLiderNombre('');
       setLiderWhatsapp('');
@@ -295,7 +295,7 @@ export default function TerritorioComandoPage() {
         { clave: string; distrito: string; sector: string; total: number; rojos: number }
       >
     >((acc, r) => {
-      const clave = `${r.provincia_distrito} · ${r.sector}`;
+      const clave = `${r.provincia_distrito} Â· ${r.sector}`;
       if (!acc[clave]) {
         acc[clave] = {
           clave,
@@ -324,14 +324,14 @@ export default function TerritorioComandoPage() {
           <div className="space-y-1">
             <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-700">
               <ShieldAlert className="w-4 h-4" />
-              Minka Salud · Comando Territorial
+              Minka Salud Â· Comando Territorial
             </span>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A]">
-              Semáforo de Sectores, Nodos y Brigadas
+              SemÃ¡foro de Sectores, Nodos y Brigadas
             </h1>
             <p className="text-xs sm:text-sm text-slate-600">
-              Coordinación comunitaria para Catacaos y el norte: seguimiento de febriles/dengue,
-              lluvias/río, insumos, líderes de sector y entregas.
+              CoordinaciÃ³n comunitaria para Catacaos y el norte: seguimiento de febriles/dengue,
+              lluvias/rÃ­o, insumos, lÃ­deres de sector y entregas.
             </p>
           </div>
 
@@ -340,7 +340,7 @@ export default function TerritorioComandoPage() {
               href="/red-territorial"
               className="inline-flex items-center gap-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 px-3.5 py-2 text-xs font-bold text-slate-800"
             >
-              <span>Vista Pública</span>
+              <span>Vista PÃºblica</span>
             </Link>
             <button
               type="button"
@@ -372,14 +372,14 @@ export default function TerritorioComandoPage() {
           </div>
         )}
 
-        {/* Indicadores rápidos */}
+        {/* Indicadores rÃ¡pidos */}
         <section className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div className="rounded-2xl bg-rose-50 border border-rose-200 p-4">
             <p className="text-[11px] font-bold uppercase text-rose-800">Alarma / Urgente</p>
             <p className="text-2xl font-extrabold text-rose-950 mt-1">{totalRojo}</p>
           </div>
           <div className="rounded-2xl bg-amber-50 border border-amber-200 p-4">
-            <p className="text-[11px] font-bold uppercase text-amber-900">Atención Prioritaria</p>
+            <p className="text-[11px] font-bold uppercase text-amber-900">AtenciÃ³n Prioritaria</p>
             <p className="text-2xl font-extrabold text-amber-950 mt-1">{totalAmbar}</p>
           </div>
           <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4">
@@ -387,12 +387,12 @@ export default function TerritorioComandoPage() {
             <p className="text-2xl font-extrabold text-emerald-950 mt-1">{totalVerde}</p>
           </div>
           <div className="rounded-2xl bg-white border border-slate-200 p-4">
-            <p className="text-[11px] font-bold uppercase text-slate-500">Nodos / Líderes Activos</p>
+            <p className="text-[11px] font-bold uppercase text-slate-500">Nodos / LÃ­deres Activos</p>
             <p className="text-2xl font-extrabold text-[#0B1F3A] mt-1">{nodos.length}</p>
           </div>
         </section>
 
-        {/* Presión por sector */}
+        {/* PresiÃ³n por sector */}
         {resumenPorSector.length > 0 && (
           <section className="rounded-3xl bg-white border border-slate-200 p-5 space-y-3">
             <h2 className="text-sm font-extrabold uppercase tracking-wider text-[#0B1F3A]">
@@ -435,7 +435,7 @@ export default function TerritorioComandoPage() {
               >
                 <option value="todos">Todos los niveles</option>
                 <option value="rojo">Solo Alarma (Rojo)</option>
-                <option value="ambar">Prioritario (Ámbar)</option>
+                <option value="ambar">Prioritario (Ãmbar)</option>
                 <option value="verde">Leve (Verde)</option>
               </select>
 
@@ -458,7 +458,7 @@ export default function TerritorioComandoPage() {
             <p className="text-sm text-slate-500 py-6">Cargando tablero territorial...</p>
           ) : reportesFiltrados.length === 0 ? (
             <p className="text-sm text-slate-500 py-6">
-              No hay reportes registrados con este filtro todavía.
+              No hay reportes registrados con este filtro todavÃ­a.
             </p>
           ) : (
             <div className="space-y-3">
@@ -466,7 +466,7 @@ export default function TerritorioComandoPage() {
                 const badgeRiesgo = ETIQUETA_RIESGO[rep.nivel_riesgo] ?? ETIQUETA_RIESGO.ambar;
                 const waContacto = urlWa(
                   rep.contacto_whatsapp,
-                  `Hola ${rep.contacto_nombre || ''}, te contactamos desde Minka Salud por tu reporte en ${rep.provincia_distrito} · ${rep.sector}.`
+                  `Hola ${rep.contacto_nombre || ''}, te contactamos desde Minka Salud por tu reporte en ${rep.provincia_distrito} Â· ${rep.sector}.`
                 );
 
                 return (
@@ -486,7 +486,7 @@ export default function TerritorioComandoPage() {
                         </span>
                         <span className="text-xs font-extrabold text-[#0B1F3A] flex items-center gap-1">
                           <MapPin className="w-3.5 h-3.5 text-[#EA580C]" />
-                          {rep.provincia_distrito} · {rep.sector} ({rep.region})
+                          {rep.provincia_distrito} Â· {rep.sector} ({rep.region})
                         </span>
                       </div>
 
@@ -496,8 +496,8 @@ export default function TerritorioComandoPage() {
 
                       <p className="text-[11px] text-slate-500">
                         ID: <code className="text-[10px]">{rep.id.slice(0, 8)}</code>
-                        {rep.referencia_ubicacion ? ` · Ref.: ${rep.referencia_ubicacion}` : ''}
-                        {` · Contacto: ${rep.contacto_nombre || 'Vecino'} (${rep.contacto_whatsapp || 'sin teléfono'})`}
+                        {rep.referencia_ubicacion ? ` Â· Ref.: ${rep.referencia_ubicacion}` : ''}
+                        {` Â· Contacto: ${rep.contacto_nombre || 'Vecino'} (${rep.contacto_whatsapp || 'sin telÃ©fono'})`}
                       </p>
                     </div>
 
@@ -553,7 +553,7 @@ export default function TerritorioComandoPage() {
           )}
         </section>
 
-        {/* Alta de líderes de sector y listado de nodos */}
+        {/* Alta de lÃ­deres de sector y listado de nodos */}
         <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <form
             onSubmit={crearNodo}
@@ -561,12 +561,12 @@ export default function TerritorioComandoPage() {
           >
             <h2 className="text-base font-extrabold text-[#0B1F3A] flex items-center gap-2">
               <UserPlus className="w-4 h-4 text-emerald-700" />
-              <span>Registrar Líder de Sector / Nodo Territorial</span>
+              <span>Registrar LÃ­der de Sector / Nodo Territorial</span>
             </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Región</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">RegiÃ³n</label>
                 <input
                   type="text"
                   value={regionNodo}
@@ -587,14 +587,14 @@ export default function TerritorioComandoPage() {
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Sector / Caserío *
+                  Sector / CaserÃ­o *
                 </label>
                 <input
                   type="text"
                   required
                   value={sectorNodo}
                   onChange={(e) => setSectorNodo(e.target.value)}
-                  placeholder="Ej. Narihualá, Monte Sullón"
+                  placeholder="Ej. NarihualÃ¡, Monte SullÃ³n"
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
                 />
               </div>
@@ -607,13 +607,13 @@ export default function TerritorioComandoPage() {
                 >
                   <option value="urbano">Casco urbano</option>
                   <option value="asentamiento">Asentamiento humano</option>
-                  <option value="caserio">Caserío</option>
-                  <option value="agricola">Zona agrícola</option>
+                  <option value="caserio">CaserÃ­o</option>
+                  <option value="agricola">Zona agrÃ­cola</option>
                 </select>
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Nombre del líder / apoyo *
+                  Nombre del lÃ­der / apoyo *
                 </label>
                 <input
                   type="text"
@@ -626,7 +626,7 @@ export default function TerritorioComandoPage() {
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  WhatsApp del líder *
+                  WhatsApp del lÃ­der *
                 </label>
                 <input
                   type="tel"
@@ -648,24 +648,24 @@ export default function TerritorioComandoPage() {
                 onChange={(e) => setRolBrigadaNodo(e.target.value)}
                 className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"
               >
-                <option value="nodo_botiquin">Nodo de botiquín / entrega última milla</option>
+                <option value="nodo_botiquin">Nodo de botiquÃ­n / entrega Ãºltima milla</option>
                 <option value="salud_dengue">Enlace salud / febriles y dengue</option>
-                <option value="alerta_rio">Vigilancia y alerta temprana (río/lluvias)</option>
-                <option value="drenaje">Prevención y drenaje de aguas</option>
-                <option value="evacuacion_rescate">Evacuación y rescate básico</option>
-                <option value="logistica_albergue">Logística y albergue</option>
+                <option value="alerta_rio">Vigilancia y alerta temprana (rÃ­o/lluvias)</option>
+                <option value="drenaje">PrevenciÃ³n y drenaje de aguas</option>
+                <option value="evacuacion_rescate">EvacuaciÃ³n y rescate bÃ¡sico</option>
+                <option value="logistica_albergue">LogÃ­stica y albergue</option>
               </select>
             </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Botiquín / insumos asignados (opcional)
+                BotiquÃ­n / insumos asignados (opcional)
               </label>
               <input
                 type="text"
                 value={stockResumen}
                 onChange={(e) => setStockResumen(e.target.value)}
-                placeholder="Ej. Botiquín básico, repelentes, sales rehidratación, linternas"
+                placeholder="Ej. BotiquÃ­n bÃ¡sico, repelentes, sales rehidrataciÃ³n, linternas"
                 className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
               />
             </div>
@@ -686,7 +686,7 @@ export default function TerritorioComandoPage() {
             </h2>
             {nodos.length === 0 ? (
               <p className="text-xs text-slate-500">
-                Aún no has registrado líderes de sector. Usa el formulario de la izquierda para
+                AÃºn no has registrado lÃ­deres de sector. Usa el formulario de la izquierda para
                 activar tu primer nodo en Catacaos.
               </p>
             ) : (
@@ -698,18 +698,18 @@ export default function TerritorioComandoPage() {
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-extrabold text-[#0B1F3A]">
-                        {n.provincia_distrito} · {n.sector}
+                        {n.provincia_distrito} Â· {n.sector}
                       </span>
                       <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900">
                         {n.rol_brigada.replace('_', ' ')}
                       </span>
                     </div>
                     <p className="text-xs text-slate-700 font-semibold">
-                      Líder: {n.lider_nombre} · WhatsApp: {n.lider_whatsapp}
+                      LÃ­der: {n.lider_nombre} Â· WhatsApp: {n.lider_whatsapp}
                     </p>
                     {n.stock_resumen && (
                       <p className="text-[11px] text-slate-600">
-                        Botiquín/insumos: {n.stock_resumen}
+                        BotiquÃ­n/insumos: {n.stock_resumen}
                       </p>
                     )}
                   </div>
@@ -719,12 +719,12 @@ export default function TerritorioComandoPage() {
           </div>
         </section>
 
-        {/* Panel de entregas en última milla y reposición de botiquines */}
+        {/* Panel de entregas en Ãºltima milla y reposiciÃ³n de botiquines */}
         <section className="rounded-3xl bg-white border border-slate-200 p-5 sm:p-6 shadow-sm space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
             <h2 className="text-base sm:text-lg font-extrabold text-[#0B1F3A] flex items-center gap-2">
               <PackageCheck className="w-5 h-5 text-emerald-700" />
-              <span>Entregas en Última Milla y Reposición de Botiquines</span>
+              <span>Entregas en Ãšltima Milla y ReposiciÃ³n de Botiquines</span>
             </h2>
           </div>
 
@@ -744,7 +744,7 @@ export default function TerritorioComandoPage() {
                 ) : (
                   nodos.map((n) => (
                     <option key={n.id} value={n.id}>
-                      {n.provincia_distrito} · {n.sector} ({n.lider_nombre})
+                      {n.provincia_distrito} Â· {n.sector} ({n.lider_nombre})
                     </option>
                   ))
                 )}
@@ -763,7 +763,7 @@ export default function TerritorioComandoPage() {
                 className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"
               >
                 <option value="entrega">Entrega de apoyo / insumo</option>
-                <option value="reposicion_botiquin">Reposición de botiquín de nodo</option>
+                <option value="reposicion_botiquin">ReposiciÃ³n de botiquÃ­n de nodo</option>
               </select>
             </div>
 
@@ -789,7 +789,7 @@ export default function TerritorioComandoPage() {
                 required
                 value={insumosDetalle}
                 onChange={(e) => setInsumosDetalle(e.target.value)}
-                placeholder="Ej. Repelentes, sales de rehidratación, botiquín básico, agua segura"
+                placeholder="Ej. Repelentes, sales de rehidrataciÃ³n, botiquÃ­n bÃ¡sico, agua segura"
                 className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
               />
             </div>
@@ -838,7 +838,7 @@ export default function TerritorioComandoPage() {
           {entregas.length > 0 && (
             <div className="space-y-2 pt-2 border-t border-slate-100">
               <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
-                Últimos movimientos registrados ({entregas.length})
+                Ãšltimos movimientos registrados ({entregas.length})
               </p>
               <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
                 {entregas.map((ent) => (
@@ -848,10 +848,10 @@ export default function TerritorioComandoPage() {
                   >
                     <div>
                       <span className="font-extrabold text-[#0B1F3A]">
-                        {ent.provincia_distrito} · {ent.sector}
+                        {ent.provincia_distrito} Â· {ent.sector}
                       </span>{' '}
                       <span className="text-slate-600">
-                        — {ent.insumos_detalle} ({ent.cantidad_kits} und.)
+                        â€” {ent.insumos_detalle} ({ent.cantidad_kits} und.)
                       </span>
                       {ent.beneficiario_o_referencia && (
                         <p className="text-[11px] text-slate-500">
@@ -866,7 +866,7 @@ export default function TerritorioComandoPage() {
                           : 'bg-emerald-100 text-emerald-900'
                       }`}
                     >
-                      {ent.tipo_movimiento === 'reposicion_botiquin' ? 'Reposición' : 'Entrega'}
+                      {ent.tipo_movimiento === 'reposicion_botiquin' ? 'ReposiciÃ³n' : 'Entrega'}
                     </span>
                   </div>
                 ))}

@@ -1,8 +1,8 @@
-'use client';
+﻿'use client';
 
 import { useEffect, useState } from 'react';
 import { PackageCheck, RefreshCw, PlusCircle } from 'lucide-react';
-import { supabasePublic } from '@/lib/supabase/public';
+import { supabasePublic } from '@/lib/supabase';
 
 type NodoOpcion = {
   id: string;
@@ -59,7 +59,7 @@ export default function EntregasTerritorialesPanel({ nodos, onActualizado }: Pro
         .limit(30);
       setEntregas((data ?? []) as EntregaRegistro[]);
     } catch {
-      // Si aún no se crea la tabla o política de lectura, no bloquea el panel
+      // Si aÃºn no se crea la tabla o polÃ­tica de lectura, no bloquea el panel
     }
   }
 
@@ -123,7 +123,7 @@ export default function EntregasTerritorialesPanel({ nodos, onActualizado }: Pro
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
         <h2 className="text-base sm:text-lg font-extrabold text-[#0B1F3A] flex items-center gap-2">
           <PackageCheck className="w-5 h-5 text-emerald-700" />
-          <span>Entregas en Última Milla y Reposición de Botiquines</span>
+          <span>Entregas en Ãšltima Milla y ReposiciÃ³n de Botiquines</span>
         </h2>
         <button
           type="button"
@@ -159,7 +159,7 @@ export default function EntregasTerritorialesPanel({ nodos, onActualizado }: Pro
             ) : (
               nodos.map((n) => (
                 <option key={n.id} value={n.id}>
-                  {n.provincia_distrito} · {n.sector} ({n.lider_nombre})
+                  {n.provincia_distrito} Â· {n.sector} ({n.lider_nombre})
                 </option>
               ))
             )}
@@ -176,7 +176,7 @@ export default function EntregasTerritorialesPanel({ nodos, onActualizado }: Pro
             className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"
           >
             <option value="entrega">Entrega de apoyo / insumo</option>
-            <option value="reposicion_botiquin">Reposición de botiquín de nodo</option>
+            <option value="reposicion_botiquin">ReposiciÃ³n de botiquÃ­n de nodo</option>
           </select>
         </div>
 
@@ -200,7 +200,7 @@ export default function EntregasTerritorialesPanel({ nodos, onActualizado }: Pro
             required
             value={insumosDetalle}
             onChange={(e) => setInsumosDetalle(e.target.value)}
-            placeholder="Ej. Repelentes, sales de rehidratación, botiquín básico, agua segura"
+            placeholder="Ej. Repelentes, sales de rehidrataciÃ³n, botiquÃ­n bÃ¡sico, agua segura"
             className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
           />
         </div>
@@ -249,7 +249,7 @@ export default function EntregasTerritorialesPanel({ nodos, onActualizado }: Pro
       {entregas.length > 0 && (
         <div className="space-y-2 pt-2 border-t border-slate-100">
           <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
-            Últimos movimientos registrados ({entregas.length})
+            Ãšltimos movimientos registrados ({entregas.length})
           </p>
           <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
             {entregas.map((ent) => (
@@ -259,10 +259,10 @@ export default function EntregasTerritorialesPanel({ nodos, onActualizado }: Pro
               >
                 <div>
                   <span className="font-extrabold text-[#0B1F3A]">
-                    {ent.provincia_distrito} · {ent.sector}
+                    {ent.provincia_distrito} Â· {ent.sector}
                   </span>{' '}
                   <span className="text-slate-600">
-                    — {ent.insumos_detalle} ({ent.cantidad_kits} und.)
+                    â€” {ent.insumos_detalle} ({ent.cantidad_kits} und.)
                   </span>
                   {ent.beneficiario_o_referencia && (
                     <p className="text-[11px] text-slate-500">Ref.: {ent.beneficiario_o_referencia}</p>
@@ -275,7 +275,7 @@ export default function EntregasTerritorialesPanel({ nodos, onActualizado }: Pro
                       : 'bg-emerald-100 text-emerald-900'
                   }`}
                 >
-                  {ent.tipo_movimiento === 'reposicion_botiquin' ? 'Reposición' : 'Entrega'}
+                  {ent.tipo_movimiento === 'reposicion_botiquin' ? 'ReposiciÃ³n' : 'Entrega'}
                 </span>
               </div>
             ))}

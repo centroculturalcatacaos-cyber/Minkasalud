@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -40,12 +40,12 @@ type ResumenSectorPublico = {
 };
 
 const ETIQUETA_ROL: Record<string, string> = {
-  nodo_botiquin: 'Nodo Botiquín / Última Milla',
+  nodo_botiquin: 'Nodo BotiquÃ­n / Ãšltima Milla',
   salud_dengue: 'Enlace Salud / Dengue',
-  alerta_rio: 'Alerta Temprana Río / Lluvia',
-  drenaje: 'Prevención y Drenaje',
-  evacuacion_rescate: 'Evacuación y Rescate',
-  logistica_albergue: 'Logística y Albergue',
+  alerta_rio: 'Alerta Temprana RÃ­o / Lluvia',
+  drenaje: 'PrevenciÃ³n y Drenaje',
+  evacuacion_rescate: 'EvacuaciÃ³n y Rescate',
+  logistica_albergue: 'LogÃ­stica y Albergue',
 };
 
 const BADGE_SEMAFORO: Record<'rojo' | 'ambar' | 'verde', { label: string; clase: string }> = {
@@ -54,7 +54,7 @@ const BADGE_SEMAFORO: Record<'rojo' | 'ambar' | 'verde', { label: string; clase:
     clase: 'bg-rose-100 text-rose-900 border-rose-300',
   },
   ambar: {
-    label: 'Atención Activa',
+    label: 'AtenciÃ³n Activa',
     clase: 'bg-amber-100 text-amber-950 border-amber-300',
   },
   verde: {
@@ -152,7 +152,7 @@ export default function RedTerritorialPublicaPage() {
 
         setSectoresResumen(ordenados);
       } catch {
-        // Mantiene la vista pública usable aunque falte alguna tabla o fila
+        // Mantiene la vista pÃºblica usable aunque falte alguna tabla o fila
       } finally {
         setCargando(false);
       }
@@ -193,14 +193,14 @@ export default function RedTerritorialPublicaPage() {
           <div className="space-y-1.5">
             <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-700">
               <ShieldCheck className="w-4 h-4" />
-              Minka Salud · Red Comunitaria Norte
+              Minka Salud Â· Red Comunitaria Norte
             </span>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A]">
-              Líderes por Sector, Brigadas y Estado Comunitario
+              LÃ­deres por Sector, Brigadas y Estado Comunitario
             </h1>
             <p className="text-xs sm:text-sm text-slate-600 max-w-2xl">
               Ubica tu enlace o nodo cercano en Catacaos y otras zonas del norte ante lluvias,
-              crecida de río o brotes de dengue, o reporta una necesidad en segundos.
+              crecida de rÃ­o o brotes de dengue, o reporta una necesidad en segundos.
             </p>
           </div>
 
@@ -217,14 +217,14 @@ export default function RedTerritorialPublicaPage() {
 
         {/* Aviso sanitario claro para la comunidad */}
         <div className="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950 leading-relaxed">
-          <strong>Cómo funciona el apoyo comunitario:</strong> Los líderes de sector y brigadas
-          apoyan en alerta temprana, orientación de semáforo, logística cercana y entrega de
-          insumos coordinada. <strong>No sustituyen la evaluación ni receta médica</strong>. Si hay
-          signos de alarma por dengue o emergencia grave, acude al establecimiento de salud más
+          <strong>CÃ³mo funciona el apoyo comunitario:</strong> Los lÃ­deres de sector y brigadas
+          apoyan en alerta temprana, orientaciÃ³n de semÃ¡foro, logÃ­stica cercana y entrega de
+          insumos coordinada. <strong>No sustituyen la evaluaciÃ³n ni receta mÃ©dica</strong>. Si hay
+          signos de alarma por dengue o emergencia grave, acude al establecimiento de salud mÃ¡s
           cercano.
         </div>
 
-        {/* Buscador y filtro de región */}
+        {/* Buscador y filtro de regiÃ³n */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="sm:col-span-2 relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -232,7 +232,7 @@ export default function RedTerritorialPublicaPage() {
               type="text"
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
-              placeholder="Buscar sector, caserío, distrito (Catacaos, Piura...) o botiquín..."
+              placeholder="Buscar sector, caserÃ­o, distrito (Catacaos, Piura...) o botiquÃ­n..."
               className="w-full rounded-2xl bg-white border border-slate-300 pl-10 pr-4 py-2.5 text-sm text-slate-900 focus:border-[#0B1F3A] focus:outline-none"
             />
           </div>
@@ -266,7 +266,7 @@ export default function RedTerritorialPublicaPage() {
             <p className="text-xs text-slate-500 py-3">Cargando estado de sectores...</p>
           ) : sectoresFiltrados.length === 0 ? (
             <p className="text-xs text-slate-500 py-3">
-              Aún no hay reportes agrupados para este filtro. Si necesitas informar algo, usa{' '}
+              AÃºn no hay reportes agrupados para este filtro. Si necesitas informar algo, usa{' '}
               <Link href="/emergencia" className="underline font-bold text-[#EA580C]">
                 Reportar Emergencia / Caso
               </Link>
@@ -285,7 +285,7 @@ export default function RedTerritorialPublicaPage() {
                       <div>
                         <p className="text-xs font-extrabold text-[#0B1F3A]">{sec.sector}</p>
                         <p className="text-[11px] text-slate-500">
-                          {sec.distrito} · {sec.region}
+                          {sec.distrito} Â· {sec.region}
                         </p>
                       </div>
                       <span
@@ -297,9 +297,9 @@ export default function RedTerritorialPublicaPage() {
 
                     <div className="flex flex-wrap gap-2 text-[11px] text-slate-700 font-semibold">
                       <span>{sec.total} avisos</span>
-                      {sec.enRuta > 0 && <span>· {sec.enRuta} en ruta</span>}
-                      {sec.derivadosSalud > 0 && <span>· {sec.derivadosSalud} a salud</span>}
-                      {sec.atendidos > 0 && <span>· {sec.atendidos} atendidos</span>}
+                      {sec.enRuta > 0 && <span>Â· {sec.enRuta} en ruta</span>}
+                      {sec.derivadosSalud > 0 && <span>Â· {sec.derivadosSalud} a salud</span>}
+                      {sec.atendidos > 0 && <span>Â· {sec.atendidos} atendidos</span>}
                     </div>
                   </div>
                 );
@@ -308,12 +308,12 @@ export default function RedTerritorialPublicaPage() {
           )}
         </section>
 
-        {/* Directorio de líderes y nodos por sector */}
+        {/* Directorio de lÃ­deres y nodos por sector */}
         <section className="space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base sm:text-lg font-extrabold text-[#0B1F3A] flex items-center gap-2">
               <Users className="w-5 h-5 text-emerald-700" />
-              <span>Líderes y Nodos Activos por Sector ({nodosFiltrados.length})</span>
+              <span>LÃ­deres y Nodos Activos por Sector ({nodosFiltrados.length})</span>
             </h2>
           </div>
 
@@ -324,10 +324,10 @@ export default function RedTerritorialPublicaPage() {
           ) : nodosFiltrados.length === 0 ? (
             <div className="rounded-3xl bg-white border border-slate-200 p-6 text-center space-y-2">
               <p className="text-sm font-bold text-[#0B1F3A]">
-                Aún no hay nodos registrados en este filtro.
+                AÃºn no hay nodos registrados en este filtro.
               </p>
               <p className="text-xs text-slate-600">
-                Puedes enviar tu reporte de forma directa desde la sección de emergencias.
+                Puedes enviar tu reporte de forma directa desde la secciÃ³n de emergencias.
               </p>
             </div>
           ) : (
@@ -335,7 +335,7 @@ export default function RedTerritorialPublicaPage() {
               {nodosFiltrados.map((nodo) => {
                 const waUrl = construirUrlWhatsApp(
                   nodo.lider_whatsapp,
-                  `Hola ${nodo.lider_nombre}, te escribo desde ${nodo.provincia_distrito} · Sector ${nodo.sector} por coordinación comunitaria vía Minka Salud.`
+                  `Hola ${nodo.lider_nombre}, te escribo desde ${nodo.provincia_distrito} Â· Sector ${nodo.sector} por coordinaciÃ³n comunitaria vÃ­a Minka Salud.`
                 );
 
                 return (
@@ -347,7 +347,7 @@ export default function RedTerritorialPublicaPage() {
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#0B1F3A]">
                           <MapPin className="w-3.5 h-3.5 text-[#EA580C]" />
-                          {nodo.provincia_distrito} · {nodo.sector}
+                          {nodo.provincia_distrito} Â· {nodo.sector}
                         </span>
                         <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[10px] font-extrabold">
                           {ETIQUETA_ROL[nodo.rol_brigada] || nodo.rol_brigada}
@@ -355,7 +355,7 @@ export default function RedTerritorialPublicaPage() {
                       </div>
 
                       <p className="text-sm font-extrabold text-slate-900">
-                        Enlace / Líder: {nodo.lider_nombre}
+                        Enlace / LÃ­der: {nodo.lider_nombre}
                       </p>
 
                       {nodo.stock_resumen && (
@@ -373,7 +373,7 @@ export default function RedTerritorialPublicaPage() {
                         className="w-full rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 px-4 text-xs inline-flex items-center justify-center gap-1.5 transition"
                       >
                         <PhoneCall className="w-4 h-4" />
-                        <span>Contactar al Líder de Sector por WhatsApp</span>
+                        <span>Contactar al LÃ­der de Sector por WhatsApp</span>
                       </a>
                     )}
                   </article>
@@ -383,14 +383,14 @@ export default function RedTerritorialPublicaPage() {
           )}
         </section>
 
-        {/* Transparencia de campaña y última milla para donantes y vecinos */}
+        {/* Transparencia de campaÃ±a y Ãºltima milla para donantes y vecinos */}
         <section className="rounded-3xl bg-white border border-slate-200 p-5 sm:p-6 shadow-sm space-y-3">
           <h2 className="text-base font-extrabold text-[#0B1F3A]">
-            Transparencia de Apoyo y Última Milla
+            Transparencia de Apoyo y Ãšltima Milla
           </h2>
           <p className="text-xs text-slate-600 leading-relaxed">
-            Cuando una campaña o aporte apoya botiquines, prevención de dengue o kits ante lluvias
-            y crecida de río, los recursos se separan con claridad:
+            Cuando una campaÃ±a o aporte apoya botiquines, prevenciÃ³n de dengue o kits ante lluvias
+            y crecida de rÃ­o, los recursos se separan con claridad:
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-3.5 flex items-start gap-2.5">
@@ -398,7 +398,7 @@ export default function RedTerritorialPublicaPage() {
               <div>
                 <p className="font-extrabold text-emerald-950">Fondo Directo de Insumos y Apoyo</p>
                 <p className="text-emerald-900 mt-0.5">
-                  Destinado a botiquines de sector, insumos básicos y atención solidaria trazable.
+                  Destinado a botiquines de sector, insumos bÃ¡sicos y atenciÃ³n solidaria trazable.
                 </p>
               </div>
             </div>
@@ -406,11 +406,11 @@ export default function RedTerritorialPublicaPage() {
               <Coins className="w-4 h-4 text-amber-800 shrink-0 mt-0.5" />
               <div>
                 <p className="font-extrabold text-amber-950">
-                  Fee de Coordinación y Última Milla
+                  Fee de CoordinaciÃ³n y Ãšltima Milla
                 </p>
                 <p className="text-amber-900 mt-0.5">
-                  Sostiene la logística local, reposición de nodos y registro de entregas sin
-                  depender de improvisación.
+                  Sostiene la logÃ­stica local, reposiciÃ³n de nodos y registro de entregas sin
+                  depender de improvisaciÃ³n.
                 </p>
               </div>
             </div>
