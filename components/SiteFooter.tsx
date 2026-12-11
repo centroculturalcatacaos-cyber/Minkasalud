@@ -29,6 +29,18 @@ export default function SiteFooter() {
             <p className="font-extrabold text-[#0B1F3A]">
               Brigada Médica Humanitaria · Minka Salud
             </p>
+            <p className="text-[11px] font-semibold text-slate-700">
+              Iniciativa social de la Asociación Civil sin fines de lucro Brigada Médica
+              Humanitaria (Partida N° 11208117) · Calle Comercio 713 ·{' '}
+              <a
+                href="https://wa.me/51948263586"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-bold text-emerald-700 hover:text-emerald-800 hover:underline"
+              >
+                +51948263586
+              </a>
+            </p>
             <p className="max-w-xl text-[11px] leading-relaxed text-slate-500">
               Coordinación comunitaria, reporte rápido y apoyo en sector. La orientación local no
               reemplaza la evaluación ni receta médica.
