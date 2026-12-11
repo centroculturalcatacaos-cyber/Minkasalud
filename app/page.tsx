@@ -57,15 +57,8 @@ export default async function HomePage() {
     <main className="min-h-screen bg-slate-50 text-slate-900">
       <section className="mx-auto max-w-5xl px-4 pt-5">
         <div className="relative overflow-hidden rounded-3xl border border-slate-200 bg-[#0B1F3A] text-white shadow-sm">
-          <img
-            src="/juan-de-mori-catacaos.jpg"
-            alt="Juan de Mori, Catacaos, Piura"
-            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35"
-          />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B1F3A]/95 via-[#0B1F3A]/85 to-[#0B1F3A]/80" />
-
-          <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12">
-            <div className="space-y-4 p-6 sm:p-8 lg:col-span-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12">
+            <div className="space-y-4 p-6 sm:p-8 lg:col-span-7">
               <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
                 <span className="rounded-full bg-orange-500/25 px-3 py-1 text-orange-200 ring-1 ring-orange-400/50">
                   Catacaos · Juan de Mori y Norte
@@ -108,15 +101,22 @@ export default async function HomePage() {
               </div>
             </div>
 
-            <div className="flex flex-col justify-between gap-4 border-t border-white/15 bg-slate-950/45 p-6 backdrop-blur-[2px] lg:col-span-4 lg:border-l lg:border-t-0">
-              <div className="space-y-2.5">
-                <p className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
-                  Respaldo comunitario local
-                </p>
-                <p className="text-xs leading-relaxed text-slate-100">
-                  Presencia activa en sectores de Catacaos y caseríos, con respaldo médico o
-                  cotización y rendición directa con centros aliados.
-                </p>
+            <div className="flex flex-col justify-between gap-4 border-t border-white/15 bg-slate-950/45 p-5 sm:p-6 lg:col-span-5 lg:border-l lg:border-t-0">
+              <div className="overflow-hidden rounded-2xl border border-white/15 bg-slate-900">
+                <img
+                  src="/juan-de-mori-catacaos.png"
+                  alt="Juan de Mori, Catacaos, Piura"
+                  className="h-44 w-full object-cover sm:h-48"
+                />
+                <div className="p-3.5">
+                  <p className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
+                    Respaldo comunitario en Catacaos
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-200">
+                    Coordinación por sector en Catacaos y caseríos con respaldo médico y rendición
+                    directa con centros aliados.
+                  </p>
+                </div>
               </div>
 
               <div className="rounded-2xl bg-slate-950/70 p-3.5 ring-1 ring-white/15">
