@@ -12,7 +12,7 @@ import {
   PlusCircle,
   PackageCheck,
 } from 'lucide-react';
-import { supabasePublic } from '@/lib/supabase/public';
+import { supabasePublic } from '@/lib/supabase';
 
 type NodoTerritorial = {
   id: string;

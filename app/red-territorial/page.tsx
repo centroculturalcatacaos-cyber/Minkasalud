@@ -12,7 +12,7 @@ import {
   Coins,
   Users,
 } from 'lucide-react';
-import { supabasePublic } from '@/lib/supabase/public';
+import { supabasePublic } from '@/lib/supabase';
 
 type NodoPublico = {
   id: string;
