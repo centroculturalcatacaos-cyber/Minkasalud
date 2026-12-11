@@ -4,7 +4,15 @@ import { useState } from 'react';
 import Link from 'next/link';
 
 export default function SiteFooter() {
-  const [logoSrc, setLogoSrc] = useState('/brigada-medica-humanitaria.png');
+  const [logoSrc, setLogoSrc] = useState('/brigada-medica-humanitaria.jpeg');
+
+  function handleLogoError() {
+    if (logoSrc === '/brigada-medica-humanitaria.jpeg') {
+      setLogoSrc('/brigada-medica-humanitaria.jpg');
+    } else if (logoSrc === '/brigada-medica-humanitaria.jpg') {
+      setLogoSrc('/Solidario.png');
+    }
+  }
 
   return (
     <footer className="mt-12 border-t border-slate-200 bg-white">
@@ -12,11 +20,7 @@ export default function SiteFooter() {
         <div className="flex items-start gap-3">
           <img
             src={logoSrc}
-            onError={() => {
-              if (logoSrc !== '/Solidario.png') {
-                setLogoSrc('/Solidario.png');
-              }
-            }}
+            onError={handleLogoError}
             alt="Logo Brigada Médica Humanitaria - Minka Salud"
             className="h-12 w-12 shrink-0 rounded-xl border border-slate-200 bg-slate-50 object-contain p-1 shadow-sm"
           />
