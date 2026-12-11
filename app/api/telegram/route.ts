@@ -31,6 +31,80 @@ export async function POST(req: Request) {
     callbackId = String(callback.id || '');
     const rawData = String(callback.data);
 
+    if (rawData.startsWith('brig_aprobar:') || rawData.startsWith('brig_rechazar:')) {
+      const idx = rawData.indexOf(':');
+      const accionBrig = rawData.slice(0, idx);
+      const brigId = rawData.slice(idx + 1);
+      const esUuid =
+        typeof brigId === 'string' &&
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(brigId);
+
+      let nombreBrig = '';
+      if (esUuid) {
+        if (accionBrig === 'brig_aprobar') {
+          const { data: profAct } = await supabaseAdmin
+            .from('brigadistas_salud')
+            .update({ aprobado: true })
+            .eq('id', brigId)
+            .select('nombre_completo, profesion_especialidad')
+            .maybeSingle();
+          if (profAct?.nombre_completo) {
+            nombreBrig = `<b>${profAct.nombre_completo}</b> (${profAct.profesion_especialidad})`;
+          }
+        } else {
+          await supabaseAdmin
+            .from('brigadistas_salud')
+            .delete()
+            .eq('id', brigId)
+            .eq('aprobado', false);
+        }
+      }
+
+      if (botToken && callbackId) {
+        await fetch(`https://api.telegram.org/bot${botToken}/answerCallbackQuery`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            callback_query_id: callbackId,
+            text:
+              accionBrig === 'brig_aprobar'
+                ? '✅ Brigadista aprobado'
+                : '❌ Postulación descartada',
+          }),
+        });
+
+        const chatId = callback.message?.chat?.id;
+        const messageId = callback.message?.message_id;
+
+        if (chatId && messageId) {
+          await fetch(`https://api.telegram.org/bot${botToken}/editMessageReplyMarkup`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              chat_id: chatId,
+              message_id: messageId,
+              reply_markup: { inline_keyboard: [] },
+            }),
+          });
+
+          await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              chat_id: chatId,
+              text:
+                accionBrig === 'brig_aprobar'
+                  ? `🩺 Brigadista aprobado para campañas: ${nombreBrig || `<code>${brigId.slice(0, 14)}</code>`}`
+                  : `❌ Postulación de brigadista <code>${brigId.slice(0, 14)}</code> descartada.`,
+              parse_mode: 'HTML',
+            }),
+          });
+        }
+      }
+
+      return NextResponse.json({ ok: true });
+    }
+
     if (rawData.startsWith('coord_aprobar:') || rawData.startsWith('coord_rechazar:')) {
       const [accionCoord, coordId] = rawData.split(':');
 
