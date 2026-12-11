@@ -5,33 +5,23 @@ import Link from 'next/link';
 import BotonWhatsAppBrigada from '@/components/BotonWhatsAppBrigada';
 
 export default function SiteHeader() {
-  const [logoSrc, setLogoSrc] = useState('/brigada-medica-humanitaria.jpeg');
   const [menuCasosAbierto, setMenuCasosAbierto] = useState(false);
-
-  function handleLogoError() {
-    if (logoSrc === '/brigada-medica-humanitaria.jpeg') {
-      setLogoSrc('/brigada-medica-humanitaria.jpg');
-    } else if (logoSrc === '/brigada-medica-humanitaria.jpg') {
-      setLogoSrc('/Solidario.png');
-    }
-  }
 
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
         <Link href="/" className="flex items-center gap-3">
           <img
-            src={logoSrc}
-            onError={handleLogoError}
-            alt="Brigada Médica Humanitaria - Minka Salud"
-            className="h-10 w-10 shrink-0 rounded-xl border border-slate-200 bg-slate-50 object-contain p-1 shadow-sm"
+            src="/Solidario.png"
+            alt="Solidario - Minka Salud"
+            className="h-10 w-10 shrink-0 rounded-xl border border-slate-200 bg-slate-50 object-cover shadow-sm"
           />
           <div className="leading-tight">
             <span className="block text-sm font-extrabold tracking-tight text-[#0B1F3A] sm:text-base">
               Minka<span className="text-[#EA580C]">Salud</span>
             </span>
-            <span className="block text-[11px] font-semibold text-emerald-800">
-              Brigada Médica Humanitaria · Ayuda y coordinación por sector
+            <span className="block text-[11px] font-semibold text-slate-600">
+              Solidario · Salud y coordinación por sector
             </span>
           </div>
         </Link>
