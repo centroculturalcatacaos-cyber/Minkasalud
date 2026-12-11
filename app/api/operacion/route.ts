@@ -229,6 +229,117 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, data: postulado });
     }
 
+    if (accion === 'postular_profesional_brigada') {
+      const prof = body.profesional ?? {};
+      const nombreCompleto = String(prof.nombre_completo ?? '').trim();
+      const especialidad = String(prof.profesion_especialidad ?? '').trim();
+      const whatsapp = String(prof.whatsapp ?? '').trim();
+      const sectorOZona = String(prof.sector_o_zona ?? '').trim();
+
+      if (!nombreCompleto || !especialidad || !whatsapp || !sectorOZona) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error: 'Nombre, profesión/especialidad, WhatsApp y sector o zona son obligatorios.',
+          },
+          { status: 400 }
+        );
+      }
+
+      const region = String(prof.region || 'Piura').trim();
+      const provinciaDistrito = String(prof.provincia_distrito || 'Catacaos').trim();
+      const colegiatura = prof.colegiatura ? String(prof.colegiatura).trim() : null;
+      const modalidad = String(prof.modalidad || 'formar_brigada').trim();
+      const disponibilidad = prof.disponibilidad
+        ? String(prof.disponibilidad).trim()
+        : 'Por coordinar';
+      const notas = prof.notas ? String(prof.notas).trim() : null;
+
+      let registroId = `sin-tabla-${Date.now()}`;
+      const { data: guardadoProf } = await supabaseAdmin
+        .from('brigadistas_salud')
+        .insert({
+          nombre_completo: nombreCompleto,
+          profesion_especialidad: especialidad,
+          colegiatura,
+          whatsapp,
+          region,
+          provincia_distrito: provinciaDistrito,
+          sector_o_zona: sectorOZona,
+          modalidad,
+          disponibilidad,
+          notas,
+          aprobado: false,
+        })
+        .select('id')
+        .maybeSingle();
+
+      if (guardadoProf?.id) {
+        registroId = String(guardadoProf.id);
+      }
+
+      const etiquetaModalidad: Record<string, string> = {
+        formar_brigada: 'Formar / liderar brigada médica',
+        campanas_medicas: 'Participar en campañas médicas',
+        ambos: 'Formar brigada y hacer campañas',
+        orientacion_dengue: 'Orientación febriles / dengue',
+      };
+
+      const botToken = (
+        process.env.TELEGRAM_BOT_TOKEN ||
+        process.env.MINKA_TELEGRAM_BOT_TOKEN ||
+        ''
+      ).trim();
+      const chatId = (
+        process.env.TELEGRAM_CHAT_ID ||
+        process.env.MINKA_TELEGRAM_CHAT_ID ||
+        ''
+      ).trim();
+
+      if (botToken && chatId) {
+        const mensaje =
+          `🩺 <b>MINKA SALUD · Profesional para Brigadas / Campañas</b>\n` +
+          `• Profesional: <b>${nombreCompleto}</b>\n` +
+          `• Especialidad: <b>${especialidad}</b>` +
+          (colegiatura ? ` (${colegiatura})` : '') +
+          `\n` +
+          `• Zona: <b>${provinciaDistrito} · ${sectorOZona}</b> (${region})\n` +
+          `• Modalidad: <b>${etiquetaModalidad[modalidad] || modalidad}</b>\n` +
+          `• Disponibilidad: ${disponibilidad}\n` +
+          `• WhatsApp: <b>${whatsapp}</b>\n` +
+          (notas ? `• Detalle: <i>${notas}</i>\n` : '');
+
+        await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: chatId,
+            text: mensaje,
+            parse_mode: 'HTML',
+            reply_markup: {
+              inline_keyboard: [
+                [
+                  {
+                    text: '✅ Aprobar Brigadista',
+                    callback_data: `brig_aprobar:${registroId}`,
+                  },
+                  {
+                    text: '❌ Descartar',
+                    callback_data: `brig_rechazar:${registroId}`,
+                  },
+                ],
+              ],
+            },
+          }),
+        }).catch(() => {});
+      }
+
+      return NextResponse.json({
+        ok: true,
+        data: { id: registroId, nombre_completo: nombreCompleto },
+      });
+    }
+
     if (accion === 'crear_nodo_territorial') {
       const nodo = body.nodo ?? {};
       const region = String(nodo.region || 'Piura').trim();
