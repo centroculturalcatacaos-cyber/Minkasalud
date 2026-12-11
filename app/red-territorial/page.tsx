@@ -8,8 +8,6 @@ import {
   AlertTriangle,
   ShieldCheck,
   Search,
-  PackageCheck,
-  Coins,
   Users,
 } from 'lucide-react';
 import { supabasePublic } from '@/lib/supabase';
@@ -40,12 +38,12 @@ type ResumenSectorPublico = {
 };
 
 const ETIQUETA_ROL: Record<string, string> = {
-  nodo_botiquin: 'Nodo Botiquín / Última Milla',
-  salud_dengue: 'Enlace Salud / Dengue',
-  alerta_rio: 'Alerta Temprana Río / Lluvia',
+  nodo_botiquin: 'Botiquín y Apoyo en Sector',
+  salud_dengue: 'Coordinación Salud / Dengue',
+  alerta_rio: 'Alerta de Río / Lluvia',
   drenaje: 'Prevención y Drenaje',
-  evacuacion_rescate: 'Evacuación y Rescate',
-  logistica_albergue: 'Logística y Albergue',
+  evacuacion_rescate: 'Apoyo y Resguardo',
+  logistica_albergue: 'Apoyo y Refugio',
 };
 
 const BADGE_SEMAFORO: Record<'rojo' | 'ambar' | 'verde', { label: string; clase: string }> = {
@@ -193,14 +191,14 @@ export default function RedTerritorialPublicaPage() {
           <div className="space-y-1.5">
             <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-700">
               <ShieldCheck className="w-4 h-4" />
-              Minka Salud · Red Comunitaria Norte
+              Minka Salud · Brigada Médica Humanitaria
             </span>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A]">
-              Líderes por Sector, Brigadas y Estado Comunitario
+              Coordinadores por Sector y Estado del Territorio
             </h1>
             <p className="text-xs sm:text-sm text-slate-600 max-w-2xl">
-              Ubica tu enlace o nodo cercano en Catacaos y otras zonas del norte ante lluvias,
-              crecida de río o brotes de dengue, o reporta una necesidad en segundos.
+              Ubica al coordinador de tu sector en Catacaos y otras zonas del norte ante lluvias,
+              crecida de río o fiebre/dengue, o envía un aviso rápido en segundos.
             </p>
           </div>
 
@@ -210,18 +208,17 @@ export default function RedTerritorialPublicaPage() {
               className="inline-flex items-center gap-2 rounded-2xl bg-[#EA580C] hover:bg-orange-700 text-white font-extrabold px-5 py-3 text-xs sm:text-sm transition shadow-sm"
             >
               <AlertTriangle className="w-4 h-4" />
-              <span>Reportar Emergencia / Caso</span>
+              <span>Reportar Emergencia / Aviso</span>
             </Link>
           </div>
         </header>
 
         {/* Aviso sanitario claro para la comunidad */}
         <div className="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950 leading-relaxed">
-          <strong>Cómo funciona el apoyo comunitario:</strong> Los líderes de sector y brigadas
-          apoyan en alerta temprana, orientación de semáforo, logística cercana y entrega de
-          insumos coordinada. <strong>No sustituyen la evaluación ni receta médica</strong>. Si hay
-          signos de alarma por dengue o emergencia grave, acude al establecimiento de salud más
-          cercano.
+          <strong>Orientación comunitaria:</strong> Los coordinadores de sector y brigadas apoyan
+          en aviso temprano, coordinación local y apoyo con insumos;{' '}
+          <strong>no sustituyen la evaluación ni receta médica</strong>. Ante signos de alarma por
+          dengue o emergencia grave, acude de inmediato al establecimiento de salud más cercano.
         </div>
 
         {/* Buscador y filtro de región */}
@@ -255,10 +252,10 @@ export default function RedTerritorialPublicaPage() {
         <section className="rounded-3xl bg-white border border-slate-200 p-5 sm:p-6 space-y-3 shadow-sm">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base sm:text-lg font-extrabold text-[#0B1F3A]">
-              Estado Comunitario por Sector
+              Estado por Sector
             </h2>
             <span className="text-[11px] font-bold text-slate-500">
-              Resumen agregado de campo
+              Resumen de avisos en campo
             </span>
           </div>
 
@@ -266,9 +263,9 @@ export default function RedTerritorialPublicaPage() {
             <p className="text-xs text-slate-500 py-3">Cargando estado de sectores...</p>
           ) : sectoresFiltrados.length === 0 ? (
             <p className="text-xs text-slate-500 py-3">
-              Aún no hay reportes agrupados para este filtro. Si necesitas informar algo, usa{' '}
+              Aún no hay avisos agrupados para este filtro. Si necesitas informar algo, usa{' '}
               <Link href="/emergencia" className="underline font-bold text-[#EA580C]">
-                Reportar Emergencia / Caso
+                Reportar Emergencia / Aviso
               </Link>
               .
             </p>
@@ -308,26 +305,26 @@ export default function RedTerritorialPublicaPage() {
           )}
         </section>
 
-        {/* Directorio de líderes y nodos por sector */}
+        {/* Directorio de coordinadores por sector */}
         <section className="space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base sm:text-lg font-extrabold text-[#0B1F3A] flex items-center gap-2">
               <Users className="w-5 h-5 text-emerald-700" />
-              <span>Líderes y Nodos Activos por Sector ({nodosFiltrados.length})</span>
+              <span>Coordinadores Activos por Sector ({nodosFiltrados.length})</span>
             </h2>
           </div>
 
           {cargando ? (
             <div className="rounded-3xl bg-white border border-slate-200 p-6 text-xs text-slate-500">
-              Cargando nodos de sector...
+              Cargando coordinadores de sector...
             </div>
           ) : nodosFiltrados.length === 0 ? (
             <div className="rounded-3xl bg-white border border-slate-200 p-6 text-center space-y-2">
               <p className="text-sm font-bold text-[#0B1F3A]">
-                Aún no hay nodos registrados en este filtro.
+                Aún no hay coordinadores registrados en este filtro.
               </p>
               <p className="text-xs text-slate-600">
-                Puedes enviar tu reporte de forma directa desde la sección de emergencias.
+                Puedes enviar tu aviso de forma directa desde la sección de emergencias.
               </p>
             </div>
           ) : (
@@ -335,7 +332,7 @@ export default function RedTerritorialPublicaPage() {
               {nodosFiltrados.map((nodo) => {
                 const waUrl = construirUrlWhatsApp(
                   nodo.lider_whatsapp,
-                  `Hola ${nodo.lider_nombre}, te escribo desde ${nodo.provincia_distrito} · Sector ${nodo.sector} por coordinación comunitaria vía Minka Salud.`
+                  `Hola ${nodo.lider_nombre}, te escribo desde ${nodo.provincia_distrito} · Sector ${nodo.sector} para coordinar por Minka Salud.`
                 );
 
                 return (
@@ -355,12 +352,12 @@ export default function RedTerritorialPublicaPage() {
                       </div>
 
                       <p className="text-sm font-extrabold text-slate-900">
-                        Enlace / Líder: {nodo.lider_nombre}
+                        Coordinador de sector: {nodo.lider_nombre}
                       </p>
 
                       {nodo.stock_resumen && (
                         <p className="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
-                          <strong>Apoyo / insumos en nodo:</strong> {nodo.stock_resumen}
+                          <strong>Botiquín / apoyo en el sector:</strong> {nodo.stock_resumen}
                         </p>
                       )}
                     </div>
@@ -373,7 +370,7 @@ export default function RedTerritorialPublicaPage() {
                         className="w-full rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 px-4 text-xs inline-flex items-center justify-center gap-1.5 transition"
                       >
                         <PhoneCall className="w-4 h-4" />
-                        <span>Contactar al Líder de Sector por WhatsApp</span>
+                        <span>Contactar al Coordinador por WhatsApp</span>
                       </a>
                     )}
                   </article>
@@ -381,40 +378,6 @@ export default function RedTerritorialPublicaPage() {
               })}
             </div>
           )}
-        </section>
-
-        {/* Transparencia de campaña y última milla para donantes y vecinos */}
-        <section className="rounded-3xl bg-white border border-slate-200 p-5 sm:p-6 shadow-sm space-y-3">
-          <h2 className="text-base font-extrabold text-[#0B1F3A]">
-            Transparencia de Apoyo y Última Milla
-          </h2>
-          <p className="text-xs text-slate-600 leading-relaxed">
-            Cuando una campaña o aporte apoya botiquines, prevención de dengue o kits ante lluvias
-            y crecida de río, los recursos se separan con claridad:
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-            <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-3.5 flex items-start gap-2.5">
-              <PackageCheck className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
-              <div>
-                <p className="font-extrabold text-emerald-950">Fondo Directo de Insumos y Apoyo</p>
-                <p className="text-emerald-900 mt-0.5">
-                  Destinado a botiquines de sector, insumos básicos y atención solidaria trazable.
-                </p>
-              </div>
-            </div>
-            <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3.5 flex items-start gap-2.5">
-              <Coins className="w-4 h-4 text-amber-800 shrink-0 mt-0.5" />
-              <div>
-                <p className="font-extrabold text-amber-950">
-                  Fee de Coordinación y Última Milla
-                </p>
-                <p className="text-amber-900 mt-0.5">
-                  Sostiene la logística local, reposición de nodos y registro de entregas sin
-                  depender de improvisación.
-                </p>
-              </div>
-            </div>
-          </div>
         </section>
       </div>
     </main>
