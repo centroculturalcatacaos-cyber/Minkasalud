@@ -2,12 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-
-const WHATSAPP_BRIGADA_URL =
-  'https://wa.me/51948263586?text=' +
-  encodeURIComponent(
-    'Hola Brigada Médica Humanitaria / Minka Salud, necesito reportar una situación o pedir apoyo en el territorio.'
-  );
+import BotonWhatsAppBrigada from '@/components/BotonWhatsAppBrigada';
 
 export default function SiteFooter() {
   const [logoSrc, setLogoSrc] = useState('/brigada-medica-humanitaria.jpeg');
@@ -22,7 +17,7 @@ export default function SiteFooter() {
 
   return (
     <footer className="mt-12 border-t border-slate-200 bg-white">
-      <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-6 text-xs text-slate-600 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-6 text-xs text-slate-600 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-3">
           <img
             src={logoSrc}
@@ -35,33 +30,28 @@ export default function SiteFooter() {
               Brigada Médica Humanitaria · Minka Salud
             </p>
             <p className="max-w-xl text-[11px] leading-relaxed text-slate-500">
-              Presencia comunitaria, brigadas y coordinación territorial en Catacaos y el norte
-              cuando la emergencia lo exige. La orientación y los botiquines de sector apoyan la
-              prevención y última milla; no sustituyen la evaluación ni receta médica.
+              Coordinación comunitaria, reporte rápido y apoyo en sector. La orientación local no
+              reemplaza la evaluación ni receta médica.
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 text-xs font-semibold text-slate-700">
-          <a
-            href={WHATSAPP_BRIGADA_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="rounded-xl bg-emerald-600 px-3.5 py-2 font-bold text-white shadow-sm hover:bg-emerald-700"
-          >
-            WhatsApp Brigada (948 263 586)
-          </a>
-          <Link href="/" className="px-2 py-1 hover:text-orange-600">
-            Campañas
-          </Link>
-          <Link href="/red-territorial" className="px-2 py-1 hover:text-orange-600">
-            Red Territorial
-          </Link>
+          <BotonWhatsAppBrigada
+            label="WhatsApp Brigada (948 263 586)"
+            mensaje="Hola Brigada Médica Humanitaria / Minka Salud, necesito reportar una situación o pedir apoyo en mi sector: "
+          />
           <Link href="/emergencia" className="px-2 py-1 hover:text-orange-600">
             Reportar Emergencia
           </Link>
+          <Link href="/red-territorial" className="px-2 py-1 hover:text-orange-600">
+            Coordinadores
+          </Link>
           <Link href="/territorio" className="px-2 py-1 hover:text-orange-600">
             Comando
+          </Link>
+          <Link href="/" className="px-2 py-1 hover:text-orange-600">
+            Casos
           </Link>
         </div>
       </div>
