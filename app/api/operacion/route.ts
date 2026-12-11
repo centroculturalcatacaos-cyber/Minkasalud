@@ -1,0 +1,286 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { createClient } from '@supabase/supabase-js';
+
+function obtenerSupabaseAdmin() {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (!supabaseUrl || !serviceRoleKey) {
+    return null;
+  }
+  return createClient(supabaseUrl, serviceRoleKey);
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const supabaseAdmin = obtenerSupabaseAdmin();
+    if (!supabaseAdmin) {
+      return NextResponse.json(
+        { ok: false, error: 'Faltan variables de Supabase en el servidor.' },
+        { status: 500 }
+      );
+    }
+
+    const body = await req.json();
+    const { accion } = body;
+
+    if (accion === 'registrar_reporte_territorial') {
+      const rep = body.reporte ?? {};
+      const region = String(rep.region || 'Piura').trim();
+      const provinciaDistrito = String(rep.provincia_distrito || 'Catacaos').trim();
+      const sector = String(rep.sector ?? '').trim();
+      const descripcion = String(rep.descripcion ?? '').trim();
+
+      if (!sector || !descripcion) {
+        return NextResponse.json(
+          { ok: false, error: 'El sector y la descripción son obligatorios.' },
+          { status: 400 }
+        );
+      }
+
+      const tipoEvento = String(rep.tipo_evento || 'dengue_febril').trim();
+      const nivelRiesgo = ['verde', 'ambar', 'rojo'].includes(rep.nivel_riesgo)
+        ? rep.nivel_riesgo
+        : 'ambar';
+
+      const { data: reporteCreado, error: errRep } = await supabaseAdmin
+        .from('reportes_territoriales')
+        .insert({
+          region,
+          provincia_distrito: provinciaDistrito,
+          sector,
+          referencia_ubicacion: rep.referencia_ubicacion
+            ? String(rep.referencia_ubicacion).trim()
+            : null,
+          tipo_evento: tipoEvento,
+          nivel_riesgo: nivelRiesgo,
+          descripcion,
+          contacto_nombre: rep.contacto_nombre ? String(rep.contacto_nombre).trim() : null,
+          contacto_whatsapp: rep.contacto_whatsapp
+            ? String(rep.contacto_whatsapp).trim()
+            : null,
+          nodo_asignado_id: rep.nodo_asignado_id || null,
+          estado: 'pendiente',
+        })
+        .select()
+        .single();
+
+      if (errRep || !reporteCreado) {
+        return NextResponse.json(
+          { ok: false, error: errRep?.message || 'No se pudo guardar el reporte territorial.' },
+          { status: 400 }
+        );
+      }
+
+      const etiquetaRiesgo: Record<string, string> = {
+        verde: '🟢 LEVE / PREVENTIVO',
+        ambar: '🟡 ATENCIÓN PRIORITARIA',
+        rojo: '🔴 ALARMA / DERIVACIÓN URGENTE',
+      };
+
+      const etiquetaEvento: Record<string, string> = {
+        dengue_febril: 'Fiebre / Posible Dengue',
+        criadero: 'Criadero / Agua Estancada',
+        lluvia_aniego: 'Lluvia Intensa / Aniego',
+        alerta_rio: 'Crecida / Riesgo de Río',
+        solicitud_insumo: 'Apoyo / Insumo en Sector',
+      };
+
+      const botToken = (
+        process.env.TELEGRAM_BOT_TOKEN ||
+        process.env.MINKA_TELEGRAM_BOT_TOKEN ||
+        ''
+      ).trim();
+      const chatId = (
+        process.env.TELEGRAM_CHAT_ID ||
+        process.env.MINKA_TELEGRAM_CHAT_ID ||
+        ''
+      ).trim();
+
+      if (botToken && chatId) {
+        const mensaje =
+          `🚨 <b>MINKA SALUD · Reporte Territorial</b>\n` +
+          `• Prioridad: <b>${etiquetaRiesgo[nivelRiesgo] || nivelRiesgo}</b>\n` +
+          `• Evento: <b>${etiquetaEvento[tipoEvento] || tipoEvento}</b>\n` +
+          `• Ubicación: <b>${provinciaDistrito} · ${sector}</b> (${region})\n` +
+          (reporteCreado.referencia_ubicacion
+            ? `• Ref.: ${reporteCreado.referencia_ubicacion}\n`
+            : '') +
+          `• Detalle: <i>${reporteCreado.descripcion}</i>\n` +
+          `• Contacto: ${reporteCreado.contacto_nombre || 'Vecino'} (${reporteCreado.contacto_whatsapp || 'sin WhatsApp'})`;
+
+        await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: chatId,
+            text: mensaje,
+            parse_mode: 'HTML',
+            reply_markup: {
+              inline_keyboard: [
+                [
+                  {
+                    text: '📦 Asignar / En Ruta',
+                    callback_data: `rep_ruta:${reporteCreado.id}`,
+                  },
+                  {
+                    text: '🏥 Derivar Posta',
+                    callback_data: `rep_derivar:${reporteCreado.id}`,
+                  },
+                ],
+                [
+                  {
+                    text: '✅ Marcar Atendido',
+                    callback_data: `rep_atendido:${reporteCreado.id}`,
+                  },
+                ],
+              ],
+            },
+          }),
+        }).catch(() => {});
+      }
+
+      return NextResponse.json({ ok: true, data: reporteCreado });
+    }
+
+    if (accion === 'crear_nodo_territorial') {
+      const nodo = body.nodo ?? {};
+      const region = String(nodo.region || 'Piura').trim();
+      const provinciaDistrito = String(nodo.provincia_distrito || 'Catacaos').trim();
+      const sector = String(nodo.sector ?? '').trim();
+      const liderNombre = String(nodo.lider_nombre ?? '').trim();
+      const liderWhatsapp = String(nodo.lider_whatsapp ?? '').trim();
+
+      if (!sector || !liderNombre || !liderWhatsapp) {
+        return NextResponse.json(
+          { ok: false, error: 'Sector, nombre del líder y WhatsApp son obligatorios.' },
+          { status: 400 }
+        );
+      }
+
+      const { data: nodoCreado, error: errNodo } = await supabaseAdmin
+        .from('nodos_territoriales')
+        .insert({
+          region,
+          provincia_distrito: provinciaDistrito,
+          sector,
+          zona_tipo: String(nodo.zona_tipo || 'urbano').trim(),
+          lider_nombre: liderNombre,
+          lider_whatsapp: liderWhatsapp,
+          rol_brigada: String(nodo.rol_brigada || 'nodo_botiquin').trim(),
+          stock_resumen: nodo.stock_resumen ? String(nodo.stock_resumen).trim() : null,
+          activo: true,
+        })
+        .select()
+        .single();
+
+      if (errNodo || !nodoCreado) {
+        return NextResponse.json(
+          { ok: false, error: errNodo?.message || 'No se pudo registrar el nodo territorial.' },
+          { status: 400 }
+        );
+      }
+
+      return NextResponse.json({ ok: true, data: nodoCreado });
+    }
+
+    if (accion === 'actualizar_estado_reporte') {
+      const reporteId = String(body.reporte_id ?? '').trim();
+      const estado = String(body.estado ?? '').trim();
+      const nodoAsignadoId =
+        body.nodo_asignado_id !== undefined ? body.nodo_asignado_id : undefined;
+
+      const estadosValidos = ['pendiente', 'en_ruta', 'derivado_salud', 'atendido'];
+      if (!reporteId || !estadosValidos.includes(estado)) {
+        return NextResponse.json(
+          { ok: false, error: 'Datos inválidos para actualizar el reporte.' },
+          { status: 400 }
+        );
+      }
+
+      const updatePayload: Record<string, unknown> = { estado };
+      if (nodoAsignadoId !== undefined) {
+        updatePayload.nodo_asignado_id = nodoAsignadoId || null;
+      }
+
+      const { data: actualizado, error: errAct } = await supabaseAdmin
+        .from('reportes_territoriales')
+        .update(updatePayload)
+        .eq('id', reporteId)
+        .select()
+        .single();
+
+      if (errAct || !actualizado) {
+        return NextResponse.json(
+          { ok: false, error: errAct?.message || 'No se pudo actualizar el reporte.' },
+          { status: 400 }
+        );
+      }
+
+      return NextResponse.json({ ok: true, data: actualizado });
+    }
+
+    if (accion === 'registrar_entrega_territorial') {
+      const ent = body.entrega ?? {};
+      const nodoId = String(ent.nodo_id ?? '').trim();
+      const sector = String(ent.sector ?? '').trim();
+      const insumosDetalle = String(ent.insumos_detalle ?? '').trim();
+
+      if (!nodoId || !sector || !insumosDetalle) {
+        return NextResponse.json(
+          { ok: false, error: 'Nodo, sector y detalle de insumos son obligatorios.' },
+          { status: 400 }
+        );
+      }
+
+      const tipoMovimiento =
+        ent.tipo_movimiento === 'reposicion_botiquin' ? 'reposicion_botiquin' : 'entrega';
+      const cantidadKits = Math.max(1, Number(ent.cantidad_kits) || 1);
+
+      const { data: entregaCreada, error: errEntrega } = await supabaseAdmin
+        .from('entregas_territoriales')
+        .insert({
+          nodo_id: nodoId,
+          reporte_id: ent.reporte_id ? String(ent.reporte_id).trim() : null,
+          tipo_movimiento: tipoMovimiento,
+          region: String(ent.region || 'Piura').trim(),
+          provincia_distrito: String(ent.provincia_distrito || 'Catacaos').trim(),
+          sector,
+          insumos_detalle: insumosDetalle,
+          cantidad_kits: cantidadKits,
+          beneficiario_o_referencia: ent.beneficiario_o_referencia
+            ? String(ent.beneficiario_o_referencia).trim()
+            : null,
+          evidencia_url: ent.evidencia_url ? String(ent.evidencia_url).trim() : null,
+          registrado_por: ent.registrado_por
+            ? String(ent.registrado_por).trim()
+            : 'Coordinación Minka Salud',
+        })
+        .select()
+        .single();
+
+      if (errEntrega || !entregaCreada) {
+        return NextResponse.json(
+          { ok: false, error: errEntrega?.message || 'No se pudo registrar la entrega.' },
+          { status: 400 }
+        );
+      }
+
+      if (ent.reporte_id && ent.marcar_reporte_atendido === true) {
+        await supabaseAdmin
+          .from('reportes_territoriales')
+          .update({
+            estado: 'atendido',
+            nodo_asignado_id: nodoId,
+          })
+          .eq('id', String(ent.reporte_id).trim());
+      }
+
+      return NextResponse.json({ ok: true, data: entregaCreada });
+    }
+
+    return NextResponse.json({ ok: false, error: 'Acción no reconocida' }, { status: 400 });
+  } catch (err: unknown) {
+    const mensaje = err instanceof Error ? err.message : 'Error interno del servidor';
+    return NextResponse.json({ ok: false, error: mensaje }, { status: 500 });
+  }
+}

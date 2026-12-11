@@ -28,6 +28,75 @@ export async function POST(req: Request) {
     callbackId = String(callback.id || '');
     const rawData = String(callback.data);
 
+    // Acciones de reportes territoriales (Dengue, Lluvias, Río, Insumos)
+    if (
+      rawData.startsWith('rep_ruta:') ||
+      rawData.startsWith('rep_derivar:') ||
+      rawData.startsWith('rep_atendido:')
+    ) {
+      const [accionRep, reporteId] = rawData.split(':');
+      const nuevoEstado =
+        accionRep === 'rep_ruta'
+          ? 'en_ruta'
+          : accionRep === 'rep_derivar'
+            ? 'derivado_salud'
+            : 'atendido';
+
+      const etiquetaEstado =
+        nuevoEstado === 'en_ruta'
+          ? 'EN RUTA / ASIGNADO A NODO'
+          : nuevoEstado === 'derivado_salud'
+            ? 'DERIVADO A ESTABLECIMIENTO DE SALUD'
+            : 'ATENDIDO Y CERRADO';
+
+      const { error: errUpdateReporte } = await supabaseAdmin
+        .from('reportes_territoriales')
+        .update({ estado: nuevoEstado })
+        .eq('id', reporteId);
+
+      if (errUpdateReporte) {
+        throw new Error(`Update reportes_territoriales: ${errUpdateReporte.message}`);
+      }
+
+      if (botToken && callbackId) {
+        await fetch(`https://api.telegram.org/bot${botToken}/answerCallbackQuery`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            callback_query_id: callbackId,
+            text: `Estado: ${etiquetaEstado}`,
+          }),
+        });
+
+        const chatId = callback.message?.chat?.id;
+        const messageId = callback.message?.message_id;
+
+        if (chatId && messageId) {
+          await fetch(`https://api.telegram.org/bot${botToken}/editMessageReplyMarkup`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              chat_id: chatId,
+              message_id: messageId,
+              reply_markup: { inline_keyboard: [] },
+            }),
+          });
+
+          await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              chat_id: chatId,
+              text: `Reporte <code>${reporteId.slice(0, 8)}</code> actualizado: <b>${etiquetaEstado}</b>`,
+              parse_mode: 'HTML',
+            }),
+          });
+        }
+      }
+
+      return NextResponse.json({ ok: true });
+    }
+
     let accion = '';
     let donacionId = '';
 
