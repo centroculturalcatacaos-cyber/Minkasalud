@@ -11,6 +11,9 @@ import {
   AlertTriangle,
   PlusCircle,
   PackageCheck,
+  Stethoscope,
+  CheckCircle2,
+  Trash2,
 } from 'lucide-react';
 import { supabasePublic } from '@/lib/supabase';
 
@@ -57,6 +60,22 @@ type EntregaRegistro = {
   created_at: string;
 };
 
+type BrigadistaSalud = {
+  id: string;
+  nombre_completo: string;
+  profesion_especialidad: string;
+  colegiatura: string | null;
+  whatsapp: string;
+  region: string;
+  provincia_distrito: string;
+  sector_o_zona: string;
+  modalidad: string;
+  disponibilidad: string;
+  notas: string | null;
+  aprobado: boolean;
+  created_at?: string;
+};
+
 const ETIQUETA_RIESGO: Record<string, { texto: string; clase: string }> = {
   rojo: { texto: 'Alarma / Urgente', clase: 'bg-rose-100 text-rose-900 border-rose-300' },
   ambar: { texto: 'Prioritario', clase: 'bg-amber-100 text-amber-950 border-amber-300' },
@@ -71,6 +90,13 @@ const ETIQUETA_EVENTO: Record<string, string> = {
   solicitud_insumo: 'Insumo / Apoyo',
 };
 
+const ETIQUETA_MODALIDAD: Record<string, string> = {
+  formar_brigada: 'Formar / liderar brigada médica',
+  campanas_medicas: 'Participar en campañas médicas',
+  ambos: 'Formar brigada y hacer campañas',
+  orientacion_dengue: 'Orientación febriles / dengue',
+};
+
 function urlWa(raw?: string | null, msg?: string): string | null {
   if (!raw) return null;
   const d = raw.replace(/\D/g, '');
@@ -83,13 +109,14 @@ export default function TerritorioComandoPage() {
   const [nodos, setNodos] = useState<NodoTerritorial[]>([]);
   const [reportes, setReportes] = useState<ReporteTerritorial[]>([]);
   const [entregas, setEntregas] = useState<EntregaRegistro[]>([]);
+  const [brigadistas, setBrigadistas] = useState<BrigadistaSalud[]>([]);
   const [filtroRiesgo, setFiltroRiesgo] = useState<string>('todos');
   const [filtroDistrito, setFiltroDistrito] = useState<string>('todos');
+  const [filtroBrigada, setFiltroBrigada] = useState<'todos' | 'pendientes' | 'aprobados'>('todos');
   const [cargando, setCargando] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [avisoOk, setAvisoOk] = useState<string | null>(null);
 
-  // Formulario rápido para nuevo nodo/líder de sector
   const [regionNodo, setRegionNodo] = useState('Piura');
   const [distritoNodo, setDistritoNodo] = useState('Catacaos');
   const [sectorNodo, setSectorNodo] = useState('');
@@ -100,7 +127,6 @@ export default function TerritorioComandoPage() {
   const [stockResumen, setStockResumen] = useState('');
   const [guardandoNodo, setGuardandoNodo] = useState(false);
 
-  // Formulario de entregas en última milla y reposición de botiquines
   const [nodoEntregaId, setNodoEntregaId] = useState('');
   const [tipoMovimiento, setTipoMovimiento] = useState<'entrega' | 'reposicion_botiquin'>('entrega');
   const [insumosDetalle, setInsumosDetalle] = useState('');
@@ -110,28 +136,48 @@ export default function TerritorioComandoPage() {
   const [marcarAtendido, setMarcarAtendido] = useState(true);
   const [guardandoEntrega, setGuardandoEntrega] = useState(false);
 
+  const PIN_REQUERIDO = process.env.NEXT_PUBLIC_COMANDO_PIN || '2017';
+  const [autorizado, setAutorizado] = useState(false);
+  const [pinInput, setPinInput] = useState('');
+  const [pinError, setPinError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && sessionStorage.getItem('minka_comando_ok') === '1') {
+      setAutorizado(true);
+    }
+  }, []);
+
   async function cargarDatos() {
     setCargando(true);
     setErrorMsg(null);
     try {
-      const [{ data: nData, error: nErr }, { data: rData, error: rErr }, { data: eData }] =
-        await Promise.all([
-          supabasePublic
-            .from('nodos_territoriales')
-            .select('*')
-            .eq('activo', true)
-            .order('created_at', { ascending: false }),
-          supabasePublic
-            .from('reportes_territoriales')
-            .select('*')
-            .order('created_at', { ascending: false })
-            .limit(100),
-          supabasePublic
-            .from('entregas_territoriales')
-            .select('*')
-            .order('created_at', { ascending: false })
-            .limit(30),
-        ]);
+      const [
+        { data: nData, error: nErr },
+        { data: rData, error: rErr },
+        { data: eData },
+        { data: bData },
+      ] = await Promise.all([
+        supabasePublic
+          .from('nodos_territoriales')
+          .select('*')
+          .eq('activo', true)
+          .order('created_at', { ascending: false }),
+        supabasePublic
+          .from('reportes_territoriales')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .limit(100),
+        supabasePublic
+          .from('entregas_territoriales')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .limit(30),
+        supabasePublic
+          .from('brigadistas_salud')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .limit(100),
+      ]);
 
       if (nErr) throw new Error(nErr.message);
       if (rErr) throw new Error(rErr.message);
@@ -140,6 +186,7 @@ export default function TerritorioComandoPage() {
       setNodos(listaNodos);
       setReportes((rData ?? []) as ReporteTerritorial[]);
       setEntregas((eData ?? []) as EntregaRegistro[]);
+      setBrigadistas((bData ?? []) as BrigadistaSalud[]);
 
       if (!nodoEntregaId && listaNodos.length > 0) {
         setNodoEntregaId(listaNodos[0].id);
@@ -152,9 +199,32 @@ export default function TerritorioComandoPage() {
   }
 
   useEffect(() => {
-    cargarDatos();
+    if (autorizado) {
+      cargarDatos();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [autorizado]);
+
+  function desbloquearComando(e: React.FormEvent) {
+    e.preventDefault();
+    if (pinInput.trim() === PIN_REQUERIDO) {
+      setAutorizado(true);
+      setPinError(null);
+      if (typeof window !== 'undefined') {
+        sessionStorage.setItem('minka_comando_ok', '1');
+      }
+    } else {
+      setPinError('Clave de comando incorrecta.');
+    }
+  }
+
+  function bloquearComando() {
+    setAutorizado(false);
+    setPinInput('');
+    if (typeof window !== 'undefined') {
+      sessionStorage.removeItem('minka_comando_ok');
+    }
+  }
 
   async function crearNodo(e: React.FormEvent) {
     e.preventDefault();
@@ -280,9 +350,88 @@ export default function TerritorioComandoPage() {
     }
   }
 
+  async function gestionarBrigadista(
+    brigadistaId: string,
+    decision: 'aprobar' | 'descartar'
+  ) {
+    setErrorMsg(null);
+    setAvisoOk(null);
+    try {
+      const res = await fetch('/api/operacion', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          accion: 'gestionar_brigadista',
+          brigadista_id: brigadistaId,
+          decision,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || json?.ok === false) {
+        throw new Error(json?.error || 'No se pudo actualizar el brigadista.');
+      }
+
+      if (decision === 'aprobar') {
+        setBrigadistas((prev) =>
+          prev.map((b) => (b.id === brigadistaId ? { ...b, aprobado: true } : b))
+        );
+        setAvisoOk('Profesional aprobado para brigadas y campañas médicas.');
+      } else {
+        setBrigadistas((prev) => prev.filter((b) => b.id !== brigadistaId));
+        setAvisoOk('Registro de brigadista retirado.');
+      }
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Error al gestionar brigadista.');
+    }
+  }
+
+  if (!autorizado) {
+    return (
+      <main className="min-h-screen bg-[#FAF8F5] text-slate-900 px-4 py-12 flex items-center justify-center">
+        <form
+          onSubmit={desbloquearComando}
+          className="w-full max-w-sm rounded-3xl bg-white border border-slate-200 p-6 shadow-sm space-y-4"
+        >
+          <div className="space-y-1">
+            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-700">
+              Brigada Médica Humanitaria · Comando
+            </span>
+            <h1 className="text-xl font-extrabold text-[#0B1F3A]">Acceso Restringido</h1>
+            <p className="text-xs text-slate-600">
+              Ingresa la clave de coordinación para gestionar avisos, coordinadores de sector,
+              brigadas y entregas.
+            </p>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-slate-700 mb-1">Clave de comando</label>
+            <input
+              type="password"
+              inputMode="numeric"
+              value={pinInput}
+              onChange={(e) => setPinInput(e.target.value)}
+              placeholder="Ingresa tu PIN"
+              className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-[#0B1F3A] focus:outline-none"
+            />
+          </div>
+
+          {pinError && <p className="text-xs font-semibold text-rose-700">{pinError}</p>}
+
+          <button
+            type="submit"
+            className="w-full rounded-xl bg-[#0B1F3A] hover:bg-slate-800 text-white font-extrabold py-2.5 text-xs"
+          >
+            Entrar al Comando Territorial
+          </button>
+        </form>
+      </main>
+    );
+  }
+
   const totalRojo = reportes.filter((r) => r.nivel_riesgo === 'rojo').length;
   const totalAmbar = reportes.filter((r) => r.nivel_riesgo === 'ambar').length;
   const totalVerde = reportes.filter((r) => r.nivel_riesgo === 'verde').length;
+  const brigadistasAprobadosCount = brigadistas.filter((b) => b.aprobado).length;
 
   const distritosUnicos = Array.from(
     new Set(reportes.map((r) => r.provincia_distrito).filter(Boolean))
@@ -316,82 +465,12 @@ export default function TerritorioComandoPage() {
     const okDistrito = filtroDistrito === 'todos' || r.provincia_distrito === filtroDistrito;
     return okRiesgo && okDistrito;
   });
-  const PIN_REQUERIDO = process.env.NEXT_PUBLIC_COMANDO_PIN || '2017';
-  const [autorizado, setAutorizado] = useState(false);
-  const [pinInput, setPinInput] = useState('');
-  const [pinError, setPinError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (typeof window !== 'undefined' && sessionStorage.getItem('minka_comando_ok') === '1') {
-      setAutorizado(true);
-    }
-  }, []);
-
-  function desbloquearComando(e: React.FormEvent) {
-    e.preventDefault();
-    if (pinInput.trim() === PIN_REQUERIDO) {
-      setAutorizado(true);
-      setPinError(null);
-      if (typeof window !== 'undefined') {
-        sessionStorage.setItem('minka_comando_ok', '1');
-      }
-    } else {
-      setPinError('Clave de comando incorrecta.');
-    }
-  }
-
-  function bloquearComando() {
-    setAutorizado(false);
-    setPinInput('');
-    if (typeof window !== 'undefined') {
-      sessionStorage.removeItem('minka_comando_ok');
-    }
-  }
-
-  if (!autorizado) {
-    return (
-      <main className="min-h-screen bg-[#FAF8F5] text-slate-900 px-4 py-12 flex items-center justify-center"><div className="mx-auto max-w-6xl px-4 pt-3 flex justify-end"><button type="button" onClick={bloquearComando} className="rounded-lg border border-slate-300 bg-white px-3 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100">🔒 Bloquear Comando</button></div>
-        <form
-          onSubmit={desbloquearComando}
-          className="w-full max-w-sm rounded-3xl bg-white border border-slate-200 p-6 shadow-sm space-y-4"
-        >
-          <div className="space-y-1">
-            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-700">
-              Brigada Médica Humanitaria · Comando
-            </span>
-            <h1 className="text-xl font-extrabold text-[#0B1F3A]">Acceso Restringido</h1>
-            <p className="text-xs text-slate-600">
-              Ingresa la clave de coordinación para gestionar avisos, coordinadores de sector y entregas.
-            </p>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">
-              Clave de comando
-            </label>
-            <input
-              type="password"
-              inputMode="numeric"
-              value={pinInput}
-              onChange={(e) => setPinInput(e.target.value)}
-              placeholder="Ingresa tu PIN"
-              className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-[#0B1F3A] focus:outline-none"
-            />
-          </div>
-
-          {pinError && <p className="text-xs font-semibold text-rose-700">{pinError}</p>}
-
-          <button
-            type="submit"
-            className="w-full rounded-xl bg-[#0B1F3A] hover:bg-slate-800 text-white font-extrabold py-2.5 text-xs"
-          >
-            Entrar al Comando Territorial
-          </button>
-        </form>
-      </main>
-    );
-  }
-
+  const brigadistasFiltrados = brigadistas.filter((b) => {
+    if (filtroBrigada === 'pendientes') return !b.aprobado;
+    if (filtroBrigada === 'aprobados') return b.aprobado;
+    return true;
+  });
 
   return (
     <main className="min-h-screen bg-[#FAF8F5] text-slate-900 px-4 py-6 sm:py-8">
@@ -407,11 +486,18 @@ export default function TerritorioComandoPage() {
             </h1>
             <p className="text-xs sm:text-sm text-slate-600">
               Coordinación comunitaria para Catacaos y el norte: seguimiento de febriles/dengue,
-              lluvias/río, insumos, líderes de sector y entregas.
+              lluvias/río, brigadas médicas, líderes de sector y entregas.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={bloquearComando}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-[11px] font-bold text-slate-700 hover:bg-slate-100"
+            >
+              🔒 Bloquear Comando
+            </button>
             <Link
               href="/red-territorial"
               className="inline-flex items-center gap-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 px-3.5 py-2 text-xs font-bold text-slate-800"
@@ -448,8 +534,7 @@ export default function TerritorioComandoPage() {
           </div>
         )}
 
-        {/* Indicadores rápidos */}
-        <section className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <section className="grid grid-cols-2 sm:grid-cols-5 gap-3">
           <div className="rounded-2xl bg-rose-50 border border-rose-200 p-4">
             <p className="text-[11px] font-bold uppercase text-rose-800">Alarma / Urgente</p>
             <p className="text-2xl font-extrabold text-rose-950 mt-1">{totalRojo}</p>
@@ -466,9 +551,14 @@ export default function TerritorioComandoPage() {
             <p className="text-[11px] font-bold uppercase text-slate-500">Nodos / Líderes Activos</p>
             <p className="text-2xl font-extrabold text-[#0B1F3A] mt-1">{nodos.length}</p>
           </div>
+          <div className="rounded-2xl bg-teal-50 border border-teal-200 p-4">
+            <p className="text-[11px] font-bold uppercase text-teal-900">Brigadistas Activos</p>
+            <p className="text-2xl font-extrabold text-teal-950 mt-1">
+              {brigadistasAprobadosCount}
+            </p>
+          </div>
         </section>
 
-        {/* Presión por sector */}
         {resumenPorSector.length > 0 && (
           <section className="rounded-3xl bg-white border border-slate-200 p-5 space-y-3">
             <h2 className="text-sm font-extrabold uppercase tracking-wider text-[#0B1F3A]">
@@ -496,7 +586,6 @@ export default function TerritorioComandoPage() {
           </section>
         )}
 
-        {/* Listado de reportes */}
         <section className="rounded-3xl bg-white border border-slate-200 p-5 sm:p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-extrabold text-[#0B1F3A]">
@@ -629,7 +718,132 @@ export default function TerritorioComandoPage() {
           )}
         </section>
 
-        {/* Alta de líderes de sector y listado de nodos */}
+        <section className="rounded-3xl bg-white border border-slate-200 p-5 sm:p-6 space-y-4 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-extrabold text-[#0B1F3A] flex items-center gap-2">
+                <Stethoscope className="w-5 h-5 text-emerald-700" />
+                <span>Brigadas y Campañas Médicas ({brigadistasFiltrados.length})</span>
+              </h2>
+              <p className="text-xs text-slate-600">
+                Revisa, aprueba o coordina por WhatsApp a médicos, enfermeros, técnicos y
+                voluntarios de salud para formar brigadas o ejecutar campañas.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {(['todos', 'pendientes', 'aprobados'] as const).map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => setFiltroBrigada(tab)}
+                  className={`rounded-xl px-3 py-1.5 text-xs font-bold capitalize transition ${
+                    filtroBrigada === tab
+                      ? 'bg-[#0B1F3A] text-white'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  {tab}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {brigadistasFiltrados.length === 0 ? (
+            <p className="text-xs text-slate-500 py-4">
+              No hay registros de brigadistas en este filtro todavía.
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              {brigadistasFiltrados.map((b) => {
+                const waBrig = urlWa(
+                  b.whatsapp,
+                  `Hola ${b.nombre_completo}, te saludamos desde Brigada Médica Humanitaria / Minka Salud por tu disponibilidad para ${ETIQUETA_MODALIDAD[b.modalidad] || b.modalidad} en ${b.provincia_distrito} · ${b.sector_o_zona}.`
+                );
+
+                return (
+                  <div
+                    key={b.id}
+                    className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 flex flex-col justify-between gap-3"
+                  >
+                    <div className="space-y-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-sm font-extrabold text-[#0B1F3A]">
+                          {b.nombre_completo}
+                        </p>
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${
+                            b.aprobado
+                              ? 'bg-emerald-100 text-emerald-900'
+                              : 'bg-amber-100 text-amber-950'
+                          }`}
+                        >
+                          {b.aprobado ? 'Aprobado en Brigada' : 'Pendiente'}
+                        </span>
+                      </div>
+
+                      <p className="text-xs font-bold text-slate-800">
+                        {b.profesion_especialidad}
+                        {b.colegiatura ? ` · ${b.colegiatura}` : ''}
+                      </p>
+
+                      <p className="text-xs text-slate-600">
+                        <strong>Zona:</strong> {b.provincia_distrito} · {b.sector_o_zona} ({b.region})
+                      </p>
+
+                      <p className="text-xs text-slate-600">
+                        <strong>Modalidad:</strong>{' '}
+                        {ETIQUETA_MODALIDAD[b.modalidad] || b.modalidad} ·{' '}
+                        <strong>Disp.:</strong> {b.disponibilidad}
+                      </p>
+
+                      {b.notas && (
+                        <p className="text-xs text-slate-600 bg-white border border-slate-200 rounded-xl px-3 py-2">
+                          {b.notas}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      {!b.aprobado && (
+                        <button
+                          type="button"
+                          onClick={() => gestionarBrigadista(b.id, 'aprobar')}
+                          className="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold px-3 py-2 text-xs inline-flex items-center gap-1"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>Aprobar Brigadista</span>
+                        </button>
+                      )}
+
+                      {waBrig && (
+                        <a
+                          href={waBrig}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-2 text-xs inline-flex items-center gap-1"
+                        >
+                          <PhoneCall className="w-3.5 h-3.5" />
+                          <span>WhatsApp</span>
+                        </a>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => gestionarBrigadista(b.id, 'descartar')}
+                        className="rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-800 font-bold px-3 py-2 text-xs inline-flex items-center gap-1 ml-auto"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Descartar</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
         <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <form
             onSubmit={crearNodo}
@@ -776,17 +990,15 @@ export default function TerritorioComandoPage() {
                       <span className="text-xs font-extrabold text-[#0B1F3A]">
                         {n.provincia_distrito} · {n.sector}
                       </span>
-                      <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900">
-                        {n.rol_brigada.replace('_', ' ')}
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900">
+                        {n.rol_brigada}
                       </span>
                     </div>
                     <p className="text-xs text-slate-700 font-semibold">
                       Líder: {n.lider_nombre} · WhatsApp: {n.lider_whatsapp}
                     </p>
                     {n.stock_resumen && (
-                      <p className="text-[11px] text-slate-600">
-                        Botiquín/insumos: {n.stock_resumen}
-                      </p>
+                      <p className="text-[11px] text-slate-500">Botiquín: {n.stock_resumen}</p>
                     )}
                   </div>
                 ))}
@@ -795,160 +1007,166 @@ export default function TerritorioComandoPage() {
           </div>
         </section>
 
-        {/* Panel de entregas en última milla y reposición de botiquines */}
-        <section className="rounded-3xl bg-white border border-slate-200 p-5 sm:p-6 shadow-sm space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-            <h2 className="text-base sm:text-lg font-extrabold text-[#0B1F3A] flex items-center gap-2">
-              <PackageCheck className="w-5 h-5 text-emerald-700" />
-              <span>Entregas en Última Milla y Reposición de Botiquines</span>
-            </h2>
-          </div>
-
+        <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <form
             onSubmit={guardarEntrega}
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"
+            className="rounded-3xl bg-white border border-slate-200 p-5 sm:p-6 space-y-4 shadow-sm"
           >
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Nodo / Sector *</label>
-              <select
-                value={nodoEntregaId}
-                onChange={(e) => setNodoEntregaId(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"
-              >
-                {nodos.length === 0 ? (
-                  <option value="">Registra primero un nodo arriba</option>
-                ) : (
-                  nodos.map((n) => (
+            <h2 className="text-base font-extrabold text-[#0B1F3A] flex items-center gap-2">
+              <PackageCheck className="w-4 h-4 text-emerald-700" />
+              <span>Registrar Entrega o Reposición de Botiquín</span>
+            </h2>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Nodo / Sector destino *
+                </label>
+                <select
+                  value={nodoEntregaId}
+                  onChange={(e) => setNodoEntregaId(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"
+                >
+                  {nodos.map((n) => (
                     <option key={n.id} value={n.id}>
                       {n.provincia_distrito} · {n.sector} ({n.lider_nombre})
                     </option>
-                  ))
-                )}
-              </select>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Tipo de movimiento
+                </label>
+                <select
+                  value={tipoMovimiento}
+                  onChange={(e) =>
+                    setTipoMovimiento(e.target.value as 'entrega' | 'reposicion_botiquin')
+                  }
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"
+                >
+                  <option value="entrega">Entrega a familia / sector</option>
+                  <option value="reposicion_botiquin">Reposición de botiquín en nodo</option>
+                </select>
+              </div>
             </div>
 
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Tipo de movimiento
-              </label>
-              <select
-                value={tipoMovimiento}
-                onChange={(e) =>
-                  setTipoMovimiento(e.target.value as 'entrega' | 'reposicion_botiquin')
-                }
-                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"
-              >
-                <option value="entrega">Entrega de apoyo / insumo</option>
-                <option value="reposicion_botiquin">Reposición de botiquín de nodo</option>
-              </select>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Detalle de kits / insumos *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={insumosDetalle}
+                  onChange={(e) => setInsumosDetalle(e.target.value)}
+                  placeholder="Ej. 15 repelentes, 20 sales SRO, paracetamol"
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Cantidad de kits / bultos
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  value={cantidadKits}
+                  onChange={(e) => setCantidadKits(Math.max(1, Number(e.target.value) || 1))}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                />
+              </div>
             </div>
 
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Cantidad de kits/unidades
-              </label>
-              <input
-                type="number"
-                min={1}
-                value={cantidadKits}
-                onChange={(e) => setCantidadKits(Number(e.target.value) || 1)}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Beneficiario o referencia (opcional)
+                </label>
+                <input
+                  type="text"
+                  value={beneficiarioRef}
+                  onChange={(e) => setBeneficiarioRef(e.target.value)}
+                  placeholder="Ej. Familia Gómez / posta sector"
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Vincular ID de reporte (opcional)
+                </label>
+                <input
+                  type="text"
+                  value={reporteIdVincular}
+                  onChange={(e) => setReporteIdVincular(e.target.value)}
+                  placeholder="UUID del reporte atendido"
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                />
+              </div>
             </div>
 
-            <div className="sm:col-span-2">
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Detalle de insumos / apoyo entregado *
-              </label>
-              <input
-                type="text"
-                required
-                value={insumosDetalle}
-                onChange={(e) => setInsumosDetalle(e.target.value)}
-                placeholder="Ej. Repelentes, sales de rehidratación, botiquín básico, agua segura"
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Referencia o beneficiario (opcional)
-              </label>
-              <input
-                type="text"
-                value={beneficiarioRef}
-                onChange={(e) => setBeneficiarioRef(e.target.value)}
-                placeholder="Ej. Familia en Calle Comercio / Sector 2"
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
-              />
-            </div>
-
-            <div className="sm:col-span-2 flex flex-wrap items-center gap-3">
-              <input
-                type="text"
-                value={reporteIdVincular}
-                onChange={(e) => setReporteIdVincular(e.target.value)}
-                placeholder="UUID de reporte vinculado (opcional)"
-                className="flex-1 min-w-[200px] rounded-xl border border-slate-300 px-3 py-2 text-xs"
-              />
-              <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+            {reporteIdVincular.trim() && (
+              <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
                 <input
                   type="checkbox"
                   checked={marcarAtendido}
                   onChange={(e) => setMarcarAtendido(e.target.checked)}
                 />
-                <span>Marcar reporte como atendido</span>
+                <span>Marcar reporte vinculado como Atendido</span>
               </label>
-            </div>
+            )}
 
             <button
               type="submit"
               disabled={guardandoEntrega || nodos.length === 0}
-              className="rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white font-extrabold py-2.5 px-4 text-xs inline-flex items-center justify-center gap-1.5"
+              className="w-full rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white font-extrabold py-2.5 text-xs"
             >
-              <PlusCircle className="w-4 h-4" />
-              <span>{guardandoEntrega ? 'Registrando...' : 'Registrar Movimiento'}</span>
+              {guardandoEntrega ? 'Registrando...' : 'Registrar Entrega / Reposición'}
             </button>
           </form>
 
-          {entregas.length > 0 && (
-            <div className="space-y-2 pt-2 border-t border-slate-100">
-              <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
-                Últimos movimientos registrados ({entregas.length})
+          <div className="rounded-3xl bg-white border border-slate-200 p-5 sm:p-6 space-y-3 shadow-sm">
+            <h2 className="text-base font-extrabold text-[#0B1F3A]">
+              Historial Reciente de Entregas ({entregas.length})
+            </h2>
+            {entregas.length === 0 ? (
+              <p className="text-xs text-slate-500">
+                Aún no hay movimientos registrados en trazabilidad territorial.
               </p>
-              <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+            ) : (
+              <div className="space-y-2.5 max-h-[380px] overflow-y-auto pr-1">
                 {entregas.map((ent) => (
                   <div
                     key={ent.id}
-                    className="rounded-2xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+                    className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3 space-y-1"
                   >
-                    <div>
-                      <span className="font-extrabold text-[#0B1F3A]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-extrabold text-[#0B1F3A]">
                         {ent.provincia_distrito} · {ent.sector}
-                      </span>{' '}
-                      <span className="text-slate-600">
-                        — {ent.insumos_detalle} ({ent.cantidad_kits} und.)
                       </span>
-                      {ent.beneficiario_o_referencia && (
-                        <p className="text-[11px] text-slate-500">
-                          Ref.: {ent.beneficiario_o_referencia}
-                        </p>
-                      )}
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-800">
+                        {ent.tipo_movimiento === 'reposicion_botiquin'
+                          ? 'Reposición botiquín'
+                          : 'Entrega'}
+                      </span>
                     </div>
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
-                        ent.tipo_movimiento === 'reposicion_botiquin'
-                          ? 'bg-amber-100 text-amber-900'
-                          : 'bg-emerald-100 text-emerald-900'
-                      }`}
-                    >
-                      {ent.tipo_movimiento === 'reposicion_botiquin' ? 'Reposición' : 'Entrega'}
-                    </span>
+                    <p className="text-xs text-slate-800 font-medium">
+                      {ent.insumos_detalle} ({ent.cantidad_kits} kit/bulto)
+                    </p>
+                    {ent.beneficiario_o_referencia && (
+                      <p className="text-[11px] text-slate-500">
+                        Ref.: {ent.beneficiario_o_referencia}
+                      </p>
+                    )}
                   </div>
                 ))}
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </section>
       </div>
     </main>
