@@ -57,13 +57,20 @@ export default async function HomePage() {
     <main className="min-h-screen bg-slate-50 text-slate-900">
       <section className="mx-auto max-w-5xl px-4 pt-5">
         <div className="relative overflow-hidden rounded-3xl border border-slate-200 bg-[#0B1F3A] text-white shadow-sm">
-          <div className="grid grid-cols-1 lg:grid-cols-12">
+          <img
+            src="/juan-de-mori-catacaos.jpg"
+            alt="Juan de Mori, Catacaos, Piura"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35"
+          />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B1F3A]/95 via-[#0B1F3A]/85 to-[#0B1F3A]/80" />
+
+          <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12">
             <div className="space-y-4 p-6 sm:p-8 lg:col-span-8">
               <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
-                <span className="rounded-full bg-orange-500/20 px-3 py-1 text-orange-300 ring-1 ring-orange-400/40">
-                  Catacaos · Bajo Piura y Norte
+                <span className="rounded-full bg-orange-500/25 px-3 py-1 text-orange-200 ring-1 ring-orange-400/50">
+                  Catacaos · Juan de Mori y Norte
                 </span>
-                <span className="rounded-full bg-emerald-500/20 px-3 py-1 text-emerald-300 ring-1 ring-emerald-400/40">
+                <span className="rounded-full bg-emerald-500/25 px-3 py-1 text-emerald-200 ring-1 ring-emerald-400/50">
                   Brigada Médica Humanitaria · Minka Salud
                 </span>
               </div>
@@ -88,31 +95,31 @@ export default async function HomePage() {
                 </Link>
                 <Link
                   href="/red-territorial"
-                  className="rounded-xl bg-white/10 px-4 py-2.5 text-xs font-bold text-white ring-1 ring-white/20 transition hover:bg-white/15 sm:text-sm"
+                  className="rounded-xl bg-white/15 px-4 py-2.5 text-xs font-bold text-white ring-1 ring-white/25 transition hover:bg-white/20 sm:text-sm"
                 >
                   Coordinadores por sector
                 </Link>
                 <Link
                   href="/territorio"
-                  className="rounded-xl border border-white/15 bg-slate-900/50 px-3.5 py-2.5 text-xs font-bold text-slate-200 transition hover:bg-slate-900 sm:text-sm"
+                  className="rounded-xl border border-white/20 bg-slate-950/60 px-3.5 py-2.5 text-xs font-bold text-slate-100 transition hover:bg-slate-950 sm:text-sm"
                 >
                   Comando
                 </Link>
               </div>
             </div>
 
-            <div className="flex flex-col justify-between gap-4 border-t border-white/10 bg-white/5 p-6 lg:col-span-4 lg:border-l lg:border-t-0">
+            <div className="flex flex-col justify-between gap-4 border-t border-white/15 bg-slate-950/45 p-6 backdrop-blur-[2px] lg:col-span-4 lg:border-l lg:border-t-0">
               <div className="space-y-2.5">
                 <p className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
                   Respaldo comunitario local
                 </p>
-                <p className="text-xs leading-relaxed text-slate-200">
+                <p className="text-xs leading-relaxed text-slate-100">
                   Presencia activa en sectores de Catacaos y caseríos, con respaldo médico o
                   cotización y rendición directa con centros aliados.
                 </p>
               </div>
 
-              <div className="rounded-2xl bg-slate-950/50 p-3.5 ring-1 ring-white/10">
+              <div className="rounded-2xl bg-slate-950/70 p-3.5 ring-1 ring-white/15">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-300">
                   Línea de coordinación
                 </p>
