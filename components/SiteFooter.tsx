@@ -57,7 +57,7 @@ export default function SiteFooter() {
             Reportar Emergencia
           </Link>
           <Link href="/red-territorial" className="px-2 py-1 hover:text-orange-600">
-            Coordinadores
+            Coordinadores / Sectores
           </Link>
           <Link href="/casos" className="px-2 py-1 hover:text-orange-600">
             Casos

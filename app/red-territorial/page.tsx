@@ -15,7 +15,6 @@ const WHATSAPP_BRIGADA_URL =
     'Hola Brigada Médica Humanitaria / Minka Salud, necesito orientación o atención médica: '
   );
 
-export default function SiteHeader() {
   const pathname = usePathname();
 
   const navItems = [

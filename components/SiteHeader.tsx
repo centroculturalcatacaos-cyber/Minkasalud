@@ -19,8 +19,8 @@ export default function SiteHeader() {
   const pathname = usePathname();
 
   const navItems = [
-    { href: '/red-territorial', label: 'Coordinadores / Sectores', isStar: false },
-    { href: '/territorio', label: '★', isStar: true },
+    { href: '/red-territorial', label: 'Coordinadores / Sectores', isStar: false, isAzul: true },
+    { href: '/territorio', label: '★', isStar: true, isAzul: false },
   ];
 
   return (
@@ -54,9 +54,13 @@ export default function SiteHeader() {
                     ? activo
                       ? 'bg-amber-100 text-amber-600'
                       : 'text-sm leading-none text-slate-500 hover:bg-slate-100 hover:text-amber-500'
-                    : activo
-                      ? 'bg-[#0B1F3A] text-white'
-                      : 'text-slate-700 hover:bg-slate-100 hover:text-[#0B1F3A]'
+                    : item.isAzul
+                      ? `bg-[#0B1F3A] hover:bg-slate-800 text-white shadow-sm ${
+                          activo ? 'ring-2 ring-sky-400/70' : ''
+                        }`
+                      : activo
+                        ? 'bg-[#0B1F3A] text-white'
+                        : 'text-slate-700 hover:bg-slate-100 hover:text-[#0B1F3A]'
                 }`}
               >
                 {item.label}
@@ -116,9 +120,11 @@ export default function SiteHeader() {
                   ? activo
                     ? 'bg-amber-100 text-amber-600'
                     : 'bg-slate-100 text-slate-600'
-                  : activo
-                    ? 'bg-[#0B1F3A] text-white'
-                    : 'bg-slate-100 text-slate-700'
+                  : item.isAzul
+                    ? 'bg-[#0B1F3A] text-white shadow-sm'
+                    : activo
+                      ? 'bg-[#0B1F3A] text-white'
+                      : 'bg-slate-100 text-slate-700'
               }`}
             >
               {item.label}
