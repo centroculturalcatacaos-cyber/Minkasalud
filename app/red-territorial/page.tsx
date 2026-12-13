@@ -41,14 +41,6 @@ type ResumenSectorPublico = {
   nivelDominante: 'rojo' | 'ambar' | 'verde';
 };
 
-type SesionCoordinador = {
-  nombre: string;
-  sector: string;
-  distrito: string;
-};
-
-const STORAGE_KEY_COORD = 'minka_coord_aprobado_sesion';
-
 const ETIQUETA_ROL: Record<string, string> = {
   nodo_botiquin: 'Botiquín y Apoyo en Sector',
   salud_dengue: 'Coordinación Salud / Dengue',
@@ -80,15 +72,8 @@ export default function RedTerritorialPublicaPage() {
   const [regionFiltro, setRegionFiltro] = useState('todas');
   const [cargando, setCargando] = useState(true);
 
-  const [coordinadorAprobado, setCoordinadorAprobado] = useState<SesionCoordinador | null>(null);
-  const [modalAccesoCoordAbierto, setModalAccesoCoordAbierto] = useState(false);
-  const [dniAcceso, setDniAcceso] = useState('');
-  const [verificandoDni, setVerificandoDni] = useState(false);
-  const [errorDni, setErrorDni] = useState<string | null>(null);
-
   const [modalCoordAbierto, setModalCoordAbierto] = useState(false);
   const [nombrePostulante, setNombrePostulante] = useState('');
-  const [dniPostulante, setDniPostulante] = useState('');
   const [whatsappPostulante, setWhatsappPostulante] = useState('');
   const [regionPostulante, setRegionPostulante] = useState('Piura');
   const [distritoPostulante, setDistritoPostulante] = useState('Catacaos');
@@ -129,17 +114,6 @@ export default function RedTerritorialPublicaPage() {
   const [voluntarioEnviado, setVoluntarioEnviado] = useState(false);
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const guardada = sessionStorage.getItem(STORAGE_KEY_COORD);
-        if (guardada) {
-          setCoordinadorAprobado(JSON.parse(guardada) as SesionCoordinador);
-        }
-      } catch {
-        // Ignora errores de almacenamiento
-      }
-    }
-
     async function cargarVistaPublica() {
       setCargando(true);
       try {
@@ -231,58 +205,6 @@ export default function RedTerritorialPublicaPage() {
     cargarVistaPublica();
   }, []);
 
-  async function validarCoordinadorPorDni(e: React.FormEvent) {
-    e.preventDefault();
-    setErrorDni(null);
-
-    const limpio = dniAcceso.trim();
-    if (!limpio) {
-      setErrorDni('Ingresa tu DNI.');
-      return;
-    }
-
-    setVerificandoDni(true);
-    try {
-      const res = await fetch('/api/operacion', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          accion: 'validar_acceso_edan',
-          dni: limpio,
-        }),
-      });
-
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok || !json?.ok || !json?.coordinador) {
-        throw new Error(json?.error || 'No se pudo validar el DNI.');
-      }
-
-      const sesion: SesionCoordinador = {
-        nombre: json.coordinador.nombre,
-        sector: json.coordinador.sector,
-        distrito: json.coordinador.distrito,
-      };
-
-      setCoordinadorAprobado(sesion);
-      if (typeof window !== 'undefined') {
-        sessionStorage.setItem(STORAGE_KEY_COORD, JSON.stringify(sesion));
-      }
-      setDniAcceso('');
-      setModalAccesoCoordAbierto(false);
-    } catch (err) {
-      setErrorDni(err instanceof Error ? err.message : 'Error al validar DNI.');
-    } finally {
-      setVerificandoDni(false);
-    }
-  }
-
-  function cerrarSesionCoordinador() {
-    setCoordinadorAprobado(null);
-    if (typeof window !== 'undefined') {
-      sessionStorage.removeItem(STORAGE_KEY_COORD);
-    }
-  }
-
   async function enviarPostulacion(e: React.FormEvent) {
     e.preventDefault();
     if (!nombrePostulante.trim() || !whatsappPostulante.trim() || !sectorPostulante.trim()) {
@@ -301,7 +223,6 @@ export default function RedTerritorialPublicaPage() {
           accion: 'postular_coordinador_sector',
           coordinador: {
             lider_nombre: nombrePostulante.trim(),
-            lider_dni: dniPostulante.trim() || null,
             lider_whatsapp: whatsappPostulante.trim(),
             region: regionPostulante.trim() || 'Piura',
             provincia_distrito: distritoPostulante.trim() || 'Catacaos',
@@ -320,7 +241,6 @@ export default function RedTerritorialPublicaPage() {
 
       setPostulacionEnviada(true);
       setNombrePostulante('');
-      setDniPostulante('');
       setWhatsappPostulante('');
       setSectorPostulante('');
       setApoyoPostulante('');
@@ -464,55 +384,19 @@ export default function RedTerritorialPublicaPage() {
     <main className="min-h-screen bg-[#FAF8F5] text-slate-900 px-4 py-6 sm:py-8">
       <div className="max-w-5xl mx-auto space-y-6">
         <header className="rounded-3xl bg-white border border-slate-200 p-5 sm:p-7 shadow-sm flex flex-col gap-4">
-          <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
-            <div className="space-y-1.5">
-              <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-700">
-                <ShieldCheck className="w-4 h-4" />
-                Minka Salud · Brigada Médica Humanitaria
-              </span>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A]">
-                Coordinadores / Sectores
-              </h1>
-              <p className="text-xs sm:text-sm text-slate-600 max-w-2xl">
-                Ubica al coordinador de tu sector en Catacaos y otras zonas del norte ante lluvias,
-                crecida de río o fiebre/dengue, envía un aviso rápido, regístrate como voluntario,
-                postula como coordinador o súmate a brigadas médicas.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              {coordinadorAprobado ? (
-                <>
-                  <Link
-                    href="/edan"
-                    className="inline-flex items-center gap-2 rounded-2xl bg-[#0B1F3A] hover:bg-slate-800 text-white font-extrabold px-4 py-2.5 text-xs sm:text-sm transition shadow-sm"
-                  >
-                    <ClipboardCheck className="w-4 h-4 text-amber-300" />
-                    <span>Formulario EDAN</span>
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={cerrarSesionCoordinador}
-                    className="rounded-xl border border-slate-200 px-3 py-2 text-[11px] font-bold text-slate-600 hover:bg-slate-100"
-                    title={`Coordinador activo: ${coordinadorAprobado.nombre}`}
-                  >
-                    {coordinadorAprobado.nombre} · Salir
-                  </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setErrorDni(null);
-                    setModalAccesoCoordAbierto(true);
-                  }}
-                  className="inline-flex items-center gap-2 rounded-2xl border border-[#0B1F3A] bg-white hover:bg-slate-50 text-[#0B1F3A] font-extrabold px-4 py-2.5 text-xs sm:text-sm transition"
-                >
-                  <ClipboardCheck className="w-4 h-4 text-emerald-700" />
-                  <span>Coordinadores / Sectores</span>
-                </button>
-              )}
-            </div>
+          <div className="space-y-1.5">
+            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-700">
+              <ShieldCheck className="w-4 h-4" />
+              Minka Salud · Brigada Médica Humanitaria
+            </span>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A]">
+              Coordinadores / Sectores
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-600 max-w-2xl">
+              Ubica al coordinador de tu sector en Catacaos y otras zonas del norte ante lluvias,
+              crecida de río o fiebre/dengue, envía un aviso rápido, regístrate como voluntario,
+              postula como coordinador o súmate a brigadas médicas.
+            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 pt-1">
@@ -562,6 +446,14 @@ export default function RedTerritorialPublicaPage() {
               <Stethoscope className="w-4 h-4" />
               <span>Sumarme a Brigadas y Campañas</span>
             </button>
+
+            <Link
+              href="/edan"
+              className="inline-flex items-center gap-2 rounded-2xl border border-[#0B1F3A] bg-white hover:bg-slate-50 text-[#0B1F3A] font-extrabold px-4 py-2.5 text-xs sm:text-sm transition"
+            >
+              <ClipboardCheck className="w-4 h-4 text-emerald-700" />
+              <span>Formulario EDAN</span>
+            </Link>
           </div>
         </header>
 
@@ -710,61 +602,6 @@ export default function RedTerritorialPublicaPage() {
           )}
         </section>
       </div>
-
-      {modalAccesoCoordAbierto && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 px-4 py-6">
-          <div className="w-full max-w-md rounded-3xl bg-white border border-slate-200 p-5 sm:p-6 shadow-xl space-y-4">
-            <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
-              <div>
-                <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">
-                  Coordinadores / Sectores
-                </span>
-                <h2 className="text-lg font-extrabold text-[#0B1F3A] mt-0.5">
-                  Acceso Coordinador Aprobado
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setModalAccesoCoordAbierto(false)}
-                className="rounded-xl border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100"
-                aria-label="Cerrar"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={validarCoordinadorPorDni} className="space-y-3 text-xs">
-              {errorDni && (
-                <div className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 font-semibold text-rose-800">
-                  {errorDni}
-                </div>
-              )}
-
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">DNI del coordinador *</label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={8}
-                  required
-                  value={dniAcceso}
-                  onChange={(e) => setDniAcceso(e.target.value)}
-                  placeholder="Ej. 45678912"
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={verificandoDni}
-                className="w-full rounded-2xl bg-[#0B1F3A] hover:bg-slate-800 disabled:opacity-50 text-white font-extrabold py-3 text-xs sm:text-sm transition"
-              >
-                {verificandoDni ? 'Verificando...' : 'Continuar'}
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
 
       {modalVoluntarioAbierto && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 px-4 py-6">
@@ -977,7 +814,7 @@ export default function RedTerritorialPublicaPage() {
                   </div>
                 )}
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block font-bold text-slate-700 mb-1">Nombre completo *</label>
                     <input
@@ -986,19 +823,6 @@ export default function RedTerritorialPublicaPage() {
                       value={nombrePostulante}
                       onChange={(e) => setNombrePostulante(e.target.value)}
                       placeholder="Ej. María Mendoza"
-                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">DNI</label>
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      maxLength={8}
-                      value={dniPostulante}
-                      onChange={(e) => setDniPostulante(e.target.value)}
-                      placeholder="8 dígitos"
                       className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"
                     />
                   </div>
