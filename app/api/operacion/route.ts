@@ -23,6 +23,113 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { accion } = body;
 
+    if (accion === 'validar_acceso_edan') {
+      const codigoIngresado = String(body.codigo ?? '').trim();
+      if (!codigoIngresado) {
+        return NextResponse.json(
+          { ok: false, error: 'Ingresa tu código de coordinador aprobado.' },
+          { status: 400 }
+        );
+      }
+
+      const claveMaestra = (
+        process.env.COORD_EDAN_CLAVE ||
+        process.env.EDAN_ACCESS_CODE ||
+        ''
+      ).trim();
+
+      if (claveMaestra && codigoIngresado === claveMaestra) {
+        return NextResponse.json({
+          ok: true,
+          coordinador: {
+            nombre: 'Coordinador Aprobado',
+            sector: 'Territorio',
+            distrito: 'Catacaos',
+            rol: 'Coordinación EDAN',
+          },
+        });
+      }
+
+      const { data: nodosActivos } = await supabaseAdmin
+        .from('nodos_territoriales')
+        .select('id, lider_nombre, sector, provincia_distrito, rol_brigada')
+        .eq('activo', true)
+        .limit(200);
+
+      const codigoNormalizado = codigoIngresado.toLowerCase();
+      const nodoMatch = ((nodosActivos ?? []) as {
+        id: string;
+        lider_nombre: string;
+        sector: string;
+        provincia_distrito: string;
+        rol_brigada: string;
+      }[]).find((n) => {
+        const prefijoId = String(n.id || '').slice(0, 8).toLowerCase();
+        const slugNombre = String(n.lider_nombre || '')
+          .trim()
+          .toLowerCase()
+          .replace(/\s+/g, '-');
+        return (
+          String(n.id || '').toLowerCase() === codigoNormalizado ||
+          (prefijoId.length >= 6 && prefijoId === codigoNormalizado) ||
+          (slugNombre.length >= 4 && `coord-${slugNombre}` === codigoNormalizado)
+        );
+      });
+
+      if (nodoMatch) {
+        return NextResponse.json({
+          ok: true,
+          coordinador: {
+            nombre: nodoMatch.lider_nombre,
+            sector: nodoMatch.sector,
+            distrito: nodoMatch.provincia_distrito,
+            rol: nodoMatch.rol_brigada,
+          },
+        });
+      }
+
+      const { data: brigAprobados } = await supabaseAdmin
+        .from('brigadistas_salud')
+        .select('id, nombre_completo, sector_o_zona, provincia_distrito, profesion_especialidad')
+        .eq('aprobado', true)
+        .limit(200);
+
+      const brigMatch = ((brigAprobados ?? []) as {
+        id: string;
+        nombre_completo: string;
+        sector_o_zona: string;
+        provincia_distrito: string;
+        profesion_especialidad: string;
+      }[]).find((b) => {
+        const prefijoId = String(b.id || '').slice(0, 8).toLowerCase();
+        return (
+          String(b.id || '').toLowerCase() === codigoNormalizado ||
+          (prefijoId.length >= 6 && prefijoId === codigoNormalizado)
+        );
+      });
+
+      if (brigMatch) {
+        return NextResponse.json({
+          ok: true,
+          coordinador: {
+            nombre: brigMatch.nombre_completo,
+            sector: brigMatch.sector_o_zona,
+            distrito: brigMatch.provincia_distrito,
+            rol: brigMatch.profesion_especialidad,
+          },
+        });
+      }
+
+      return NextResponse.json(
+        {
+          ok: false,
+          error:
+            'Código no válido o coordinador aún no aprobado. El Formulario EDAN es exclusivo para coordinadores aprobados.',
+        },
+        { status: 401 }
+      );
+    }
+
     if (accion === 'registrar_ficha_edan') {
       const f = body.ficha ?? {};
       const region = String(f.region || 'Piura').trim();

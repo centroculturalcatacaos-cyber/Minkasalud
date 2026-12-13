@@ -2,10 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import {
   MapPin,
-  PhoneCall,
   AlertTriangle,
   ShieldCheck,
   Search,
@@ -14,9 +12,9 @@ import {
   Stethoscope,
   HandHeart,
   ClipboardCheck,
+  KeyRound,
   X,
   CheckCircle2,
-  Lock,
 } from 'lucide-react';
 import { supabasePublic } from '@/lib/supabase';
 
@@ -27,7 +25,6 @@ type NodoPublico = {
   sector: string;
   zona_tipo: string;
   lider_nombre: string;
-  lider_whatsapp: string;
   rol_brigada: string;
   stock_resumen: string | null;
   activo: boolean;
@@ -44,6 +41,14 @@ type ResumenSectorPublico = {
   atendidos: number;
   nivelDominante: 'rojo' | 'ambar' | 'verde';
 };
+
+type SesionCoordinador = {
+  nombre: string;
+  sector: string;
+  distrito: string;
+};
+
+const STORAGE_KEY_COORD = 'minka_coord_aprobado_sesion';
 
 const ETIQUETA_ROL: Record<string, string> = {
   nodo_botiquin: 'Botiquín y Apoyo en Sector',
@@ -69,43 +74,21 @@ const BADGE_SEMAFORO: Record<'rojo' | 'ambar' | 'verde', { label: string; clase:
   },
 };
 
-function soloDigitosTelefono(raw?: string | null): string {
-  if (!raw) return '';
-  const digitos = raw.replace(/\D/g, '');
-  if (!digitos) return '';
-  if (digitos.startsWith('51') && digitos.length >= 11) {
-    return digitos.slice(2, 11);
-  }
-  return digitos.slice(-9);
-}
-
-function construirUrlWhatsApp(raw?: string | null, texto?: string): string | null {
-  if (!raw) return null;
-  const digitos = raw.replace(/\D/g, '');
-  if (!digitos) return null;
-  const numero =
-    digitos.startsWith('51') && digitos.length >= 11
-      ? digitos.slice(0, 11)
-      : digitos.length === 9
-        ? `51${digitos}`
-        : digitos;
-  return `https://wa.me/${numero}${texto ? `?text=${encodeURIComponent(texto)}` : ''}`;
-}
-
 export default function RedTerritorialPublicaPage() {
-  const router = useRouter();
   const [nodos, setNodos] = useState<NodoPublico[]>([]);
   const [sectoresResumen, setSectoresResumen] = useState<ResumenSectorPublico[]>([]);
   const [busqueda, setBusqueda] = useState('');
   const [regionFiltro, setRegionFiltro] = useState('todas');
   const [cargando, setCargando] = useState(true);
 
-  const [modalEdanAccesoAbierto, setModalEdanAccesoAbierto] = useState(false);
-  const [edanWhatsapp, setEdanWhatsapp] = useState('');
-  const [edanSector, setEdanSector] = useState('');
-  const [verificandoEdan, setVerificandoEdan] = useState(false);
-  const [errorEdanAcceso, setErrorEdanAcceso] = useState<string | null>(null);
+  // Estado de sesión para coordinadores ya aprobados (muestra "Formulario EDAN" en el header)
+  const [coordinadorAprobado, setCoordinadorAprobado] = useState<SesionCoordinador | null>(null);
+  const [modalClaveCoordAbierto, setModalClaveCoordAbierto] = useState(false);
+  const [codigoAcceso, setCodigoAcceso] = useState('');
+  const [verificandoCodigo, setVerificandoCodigo] = useState(false);
+  const [errorCodigo, setErrorCodigo] = useState<string | null>(null);
 
+  // Modal postulación coordinador
   const [modalCoordAbierto, setModalCoordAbierto] = useState(false);
   const [nombrePostulante, setNombrePostulante] = useState('');
   const [whatsappPostulante, setWhatsappPostulante] = useState('');
@@ -119,6 +102,7 @@ export default function RedTerritorialPublicaPage() {
   const [errorPostulacion, setErrorPostulacion] = useState<string | null>(null);
   const [postulacionEnviada, setPostulacionEnviada] = useState(false);
 
+  // Modal profesional salud / brigadas
   const [modalSaludAbierto, setModalSaludAbierto] = useState(false);
   const [profNombre, setProfNombre] = useState('');
   const [profEspecialidad, setProfEspecialidad] = useState('');
@@ -134,6 +118,7 @@ export default function RedTerritorialPublicaPage() {
   const [errorSalud, setErrorSalud] = useState<string | null>(null);
   const [saludEnviada, setSaludEnviada] = useState(false);
 
+  // Modal voluntario
   const [modalVoluntarioAbierto, setModalVoluntarioAbierto] = useState(false);
   const [volNombre, setVolNombre] = useState('');
   const [volWhatsapp, setVolWhatsapp] = useState('');
@@ -148,14 +133,26 @@ export default function RedTerritorialPublicaPage() {
   const [voluntarioEnviado, setVoluntarioEnviado] = useState(false);
 
   useEffect(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const guardada = sessionStorage.getItem(STORAGE_KEY_COORD);
+        if (guardada) {
+          setCoordinadorAprobado(JSON.parse(guardada) as SesionCoordinador);
+        }
+      } catch {
+        // Ignora errores de almacenamiento
+      }
+    }
+
     async function cargarVistaPublica() {
       setCargando(true);
       try {
+        // Nota: se omiten columnas sensibles como teléfonos en la consulta pública
         const [{ data: nodosData }, { data: reportesData }] = await Promise.all([
           supabasePublic
             .from('nodos_territoriales')
             .select(
-              'id, region, provincia_distrito, sector, zona_tipo, lider_nombre, lider_whatsapp, rol_brigada, stock_resumen, activo'
+              'id, region, provincia_distrito, sector, zona_tipo, lider_nombre, rol_brigada, stock_resumen, activo'
             )
             .eq('activo', true)
             .order('created_at', { ascending: false }),
@@ -239,90 +236,60 @@ export default function RedTerritorialPublicaPage() {
     cargarVistaPublica();
   }, []);
 
-  async function verificarAccesoEdan(e: React.FormEvent) {
+  async function activarSesionCoordinador(e: React.FormEvent) {
     e.preventDefault();
-    setErrorEdanAcceso(null);
+    setErrorCodigo(null);
 
-    const telIngresado = soloDigitosTelefono(edanWhatsapp);
-    if (!telIngresado || telIngresado.length < 7) {
-      setErrorEdanAcceso('Ingresa el número de WhatsApp registrado como coordinador aprobado.');
+    const limpia = codigoAcceso.trim();
+    if (!limpia) {
+      setErrorCodigo('Ingresa tu código de coordinador aprobado.');
       return;
     }
 
-    setVerificandoEdan(true);
+    setVerificandoCodigo(true);
     try {
-      const [{ data: nodosActivos }, { data: brigAprobados }] = await Promise.all([
-        supabasePublic
-          .from('nodos_territoriales')
-          .select('id, lider_nombre, lider_whatsapp, sector, provincia_distrito')
-          .eq('activo', true),
-        supabasePublic
-          .from('brigadistas_salud')
-          .select('id, nombre_completo, whatsapp, sector_o_zona, provincia_distrito')
-          .eq('aprobado', true),
-      ]);
-
-      const sectorFiltro = edanSector.trim().toLowerCase();
-
-      const matchNodo = ((nodosActivos ?? []) as {
-        id: string;
-        lider_nombre: string;
-        lider_whatsapp: string;
-        sector: string;
-        provincia_distrito: string;
-      }[]).find((n) => {
-        const mismoTel = soloDigitosTelefono(n.lider_whatsapp) === telIngresado;
-        const okSector =
-          !sectorFiltro || String(n.sector || '').toLowerCase().includes(sectorFiltro);
-        return mismoTel && okSector;
+      const res = await fetch('/api/operacion', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          accion: 'validar_acceso_edan',
+          codigo: limpia,
+        }),
       });
 
-      const matchBrig = ((brigAprobados ?? []) as {
-        id: string;
-        nombre_completo: string;
-        whatsapp: string;
-        sector_o_zona: string;
-        provincia_distrito: string;
-      }[]).find((b) => {
-        const mismoTel = soloDigitosTelefono(b.whatsapp) === telIngresado;
-        const okSector =
-          !sectorFiltro || String(b.sector_o_zona || '').toLowerCase().includes(sectorFiltro);
-        return mismoTel && okSector;
-      });
-
-      const aprobadoMatch = matchNodo
-        ? {
-            nombre: matchNodo.lider_nombre,
-            sector: matchNodo.sector,
-            distrito: matchNodo.provincia_distrito,
-            rol: 'Coordinador de Sector Aprobado',
-          }
-        : matchBrig
-          ? {
-              nombre: matchBrig.nombre_completo,
-              sector: matchBrig.sector_o_zona,
-              distrito: matchBrig.provincia_distrito,
-              rol: 'Brigadista de Salud Aprobado',
-            }
-          : null;
-
-      if (!aprobadoMatch) {
-        setErrorEdanAcceso(
-          'Este WhatsApp no figura como coordinador o brigadista aprobado. El Formulario EDAN está reservado para coordinadores ya aprobados.'
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json?.ok || !json?.coordinador) {
+        throw new Error(
+          json?.error ||
+            'No se pudo validar el código. Solo coordinadores ya aprobados tienen acceso al Formulario EDAN.'
         );
-        return;
       }
 
+      const sesion: SesionCoordinador = {
+        nombre: json.coordinador.nombre,
+        sector: json.coordinador.sector,
+        distrito: json.coordinador.distrito,
+      };
+
+      setCoordinadorAprobado(sesion);
       if (typeof window !== 'undefined') {
-        sessionStorage.setItem('minka_edan_coordinador_aprobado', JSON.stringify(aprobadoMatch));
+        sessionStorage.setItem(STORAGE_KEY_COORD, JSON.stringify(sesion));
       }
-
-      setModalEdanAccesoAbierto(false);
-      router.push('/edan');
-    } catch {
-      setErrorEdanAcceso('No se pudo verificar el acceso en este momento. Intenta de nuevo.');
+      setCodigoAcceso('');
+      setModalClaveCoordAbierto(false);
+    } catch (err) {
+      setErrorCodigo(
+        err instanceof Error ? err.message : 'Código no válido o coordinador no aprobado.'
+      );
     } finally {
-      setVerificandoEdan(false);
+      setVerificandoCodigo(false);
+    }
+  }
+
+  function cerrarSesionCoordinador() {
+    setCoordinadorAprobado(null);
+    if (typeof window !== 'undefined') {
+      sessionStorage.removeItem(STORAGE_KEY_COORD);
     }
   }
 
@@ -505,20 +472,55 @@ export default function RedTerritorialPublicaPage() {
     <main className="min-h-screen bg-[#FAF8F5] text-slate-900 px-4 py-6 sm:py-8">
       <div className="max-w-5xl mx-auto space-y-6">
         <header className="rounded-3xl bg-white border border-slate-200 p-5 sm:p-7 shadow-sm flex flex-col gap-4">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
             <div className="space-y-1.5">
               <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-700">
                 <ShieldCheck className="w-4 h-4" />
                 Minka Salud · Brigada Médica Humanitaria
               </span>
               <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A]">
-                Coordinadores por Sector y Estado del Territorio
+                Sectores / Coordinadores
               </h1>
               <p className="text-xs sm:text-sm text-slate-600 max-w-2xl">
                 Ubica al coordinador de tu sector en Catacaos y otras zonas del norte ante lluvias,
                 crecida de río o fiebre/dengue, envía un aviso rápido, regístrate como voluntario,
                 postula como coordinador o súmate a brigadas médicas.
               </p>
+            </div>
+
+            {/* Zona de acceso en el header: el botón Formulario EDAN solo aparece si está aprobado */}
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {coordinadorAprobado ? (
+                <>
+                  <Link
+                    href="/edan"
+                    className="inline-flex items-center gap-2 rounded-2xl bg-[#0B1F3A] hover:bg-slate-800 text-white font-extrabold px-4 py-2.5 text-xs sm:text-sm transition shadow-sm"
+                  >
+                    <ClipboardCheck className="w-4 h-4 text-amber-300" />
+                    <span>Formulario EDAN</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={cerrarSesionCoordinador}
+                    className="rounded-xl border border-slate-200 px-3 py-2 text-[11px] font-bold text-slate-600 hover:bg-slate-100"
+                    title={`Coordinador activo: ${coordinadorAprobado.nombre}`}
+                  >
+                    {coordinadorAprobado.nombre} · Salir
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setErrorCodigo(null);
+                    setModalClaveCoordAbierto(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold px-3 py-2 text-xs transition"
+                >
+                  <KeyRound className="w-3.5 h-3.5 text-[#0B1F3A]" />
+                  <span>Acceso Coordinadores</span>
+                </button>
+              )}
             </div>
           </div>
 
@@ -568,19 +570,6 @@ export default function RedTerritorialPublicaPage() {
             >
               <Stethoscope className="w-4 h-4" />
               <span>Sumarme a Brigadas y Campañas</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setErrorEdanAcceso(null);
-                setModalEdanAccesoAbierto(true);
-              }}
-              className="inline-flex items-center gap-2 rounded-2xl bg-[#0B1F3A] hover:bg-slate-800 text-white font-extrabold px-4 py-2.5 text-xs sm:text-sm transition shadow-sm"
-            >
-              <ClipboardCheck className="w-4 h-4 text-amber-300" />
-              <span>Formulario EDAN</span>
-              <Lock className="w-3.5 h-3.5 text-slate-300" />
             </button>
           </div>
         </header>
@@ -698,74 +687,55 @@ export default function RedTerritorialPublicaPage() {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {nodosFiltrados.map((nodo) => {
-                const waUrl = construirUrlWhatsApp(
-                  nodo.lider_whatsapp,
-                  `Hola ${nodo.lider_nombre}, te escribo desde ${nodo.provincia_distrito} · Sector ${nodo.sector} para coordinar por Minka Salud.`
-                );
-
-                return (
-                  <article
-                    key={nodo.id}
-                    className="rounded-3xl bg-white border border-slate-200 p-5 shadow-sm flex flex-col justify-between gap-4"
-                  >
-                    <div className="space-y-2">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#0B1F3A]">
-                          <MapPin className="w-3.5 h-3.5 text-[#EA580C]" />
-                          {nodo.provincia_distrito} · {nodo.sector}
-                        </span>
-                        <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[10px] font-extrabold">
-                          {ETIQUETA_ROL[nodo.rol_brigada] || nodo.rol_brigada}
-                        </span>
-                      </div>
-
-                      <p className="text-sm font-extrabold text-slate-900">
-                        Coordinador de sector: {nodo.lider_nombre}
-                      </p>
-
-                      {nodo.stock_resumen && (
-                        <p className="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
-                          <strong>Botiquín / apoyo en el sector:</strong> {nodo.stock_resumen}
-                        </p>
-                      )}
+              {nodosFiltrados.map((nodo) => (
+                <article
+                  key={nodo.id}
+                  className="rounded-3xl bg-white border border-slate-200 p-5 shadow-sm flex flex-col justify-between gap-3"
+                >
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#0B1F3A]">
+                        <MapPin className="w-3.5 h-3.5 text-[#EA580C]" />
+                        {nodo.provincia_distrito} · {nodo.sector}
+                      </span>
+                      <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[10px] font-extrabold">
+                        {ETIQUETA_ROL[nodo.rol_brigada] || nodo.rol_brigada}
+                      </span>
                     </div>
 
-                    {waUrl && (
-                      <a
-                        href={waUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="w-full rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 px-4 text-xs inline-flex items-center justify-center gap-1.5 transition"
-                      >
-                        <PhoneCall className="w-4 h-4" />
-                        <span>Contactar al Coordinador por WhatsApp</span>
-                      </a>
+                    <p className="text-sm font-extrabold text-slate-900">
+                      Coordinador de sector: {nodo.lider_nombre}
+                    </p>
+
+                    {nodo.stock_resumen && (
+                      <p className="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+                        <strong>Botiquín / apoyo en el sector:</strong> {nodo.stock_resumen}
+                      </p>
                     )}
-                  </article>
-                );
-              })}
+                  </div>
+                </article>
+              ))}
             </div>
           )}
         </section>
       </div>
 
-      {modalEdanAccesoAbierto && (
+      {/* Modal para validar código de coordinador aprobado y habilitar Formulario EDAN */}
+      {modalClaveCoordAbierto && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 px-4 py-6">
           <div className="w-full max-w-md rounded-3xl bg-white border border-slate-200 p-5 sm:p-6 shadow-xl space-y-4">
             <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
               <div>
-                <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#0B1F3A] flex items-center gap-1">
-                  <Lock className="w-3.5 h-3.5 text-amber-600" />
-                  Acceso Reservado · Coordinadores Aprobados
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">
+                  Coordinadores Aprobados
                 </span>
                 <h2 className="text-lg font-extrabold text-[#0B1F3A] mt-0.5">
-                  Validar Ingreso a Formulario EDAN
+                  Habilitar Formulario EDAN
                 </h2>
               </div>
               <button
                 type="button"
-                onClick={() => setModalEdanAccesoAbierto(false)}
+                onClick={() => setModalClaveCoordAbierto(false)}
                 className="rounded-xl border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100"
                 aria-label="Cerrar"
               >
@@ -774,50 +744,37 @@ export default function RedTerritorialPublicaPage() {
             </div>
 
             <p className="text-xs text-slate-600 leading-relaxed">
-              Ingresa tu número de WhatsApp aprobado como coordinador o brigadista para abrir el
-              levantamiento EDAN y consolidado SINPAD.
+              Ingresa tu código de coordinador aprobado para mostrar el botón{' '}
+              <strong>Formulario EDAN</strong> en la cabecera. No se utiliza tu número telefónico.
             </p>
 
-            <form onSubmit={verificarAccesoEdan} className="space-y-3 text-xs">
-              {errorEdanAcceso && (
+            <form onSubmit={activarSesionCoordinador} className="space-y-3 text-xs">
+              {errorCodigo && (
                 <div className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 font-semibold text-rose-800">
-                  {errorEdanAcceso}
+                  {errorCodigo}
                 </div>
               )}
 
               <div>
                 <label className="block font-bold text-slate-700 mb-1">
-                  WhatsApp de coordinador aprobado *
+                  Código de coordinador aprobado *
                 </label>
                 <input
-                  type="tel"
+                  type="password"
                   required
-                  value={edanWhatsapp}
-                  onChange={(e) => setEdanWhatsapp(e.target.value)}
-                  placeholder="Ej. 948263586"
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">
-                  Sector o caserío asignado (opcional)
-                </label>
-                <input
-                  type="text"
-                  value={edanSector}
-                  onChange={(e) => setEdanSector(e.target.value)}
-                  placeholder="Ej. Narihualá / Monte Sullón"
+                  value={codigoAcceso}
+                  onChange={(e) => setCodigoAcceso(e.target.value)}
+                  placeholder="Ej. EDAN-CAT-01"
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"
                 />
               </div>
 
               <button
                 type="submit"
-                disabled={verificandoEdan}
+                disabled={verificandoCodigo}
                 className="w-full rounded-2xl bg-[#0B1F3A] hover:bg-slate-800 disabled:opacity-50 text-white font-extrabold py-3 text-xs sm:text-sm transition"
               >
-                {verificandoEdan ? 'Verificando aprobación...' : 'Verificar y abrir Formulario EDAN'}
+                {verificandoCodigo ? 'Verificando...' : 'Validar acceso'}
               </button>
             </form>
           </div>
