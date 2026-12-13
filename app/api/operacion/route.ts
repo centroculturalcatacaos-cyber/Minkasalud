@@ -494,6 +494,50 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true });
     }
 
+    if (accion === 'gestionar_brigadista') {
+      const brigadistaId = String(body.brigadista_id ?? '').trim();
+      const decision = String(body.decision ?? '').trim();
+
+      if (!brigadistaId || !['aprobar', 'descartar'].includes(decision)) {
+        return NextResponse.json(
+          { ok: false, error: 'Datos inválidos para gestionar el brigadista.' },
+          { status: 400 }
+        );
+      }
+
+      if (decision === 'aprobar') {
+        const { data: brigAprobado, error: errAprobar } = await supabaseAdmin
+          .from('brigadistas_salud')
+          .update({ aprobado: true })
+          .eq('id', brigadistaId)
+          .select()
+          .single();
+
+        if (errAprobar || !brigAprobado) {
+          return NextResponse.json(
+            { ok: false, error: errAprobar?.message || 'No se pudo aprobar el brigadista.' },
+            { status: 400 }
+          );
+        }
+
+        return NextResponse.json({ ok: true, data: brigAprobado });
+      }
+
+      const { error: errDescartar } = await supabaseAdmin
+        .from('brigadistas_salud')
+        .delete()
+        .eq('id', brigadistaId);
+
+      if (errDescartar) {
+        return NextResponse.json(
+          { ok: false, error: errDescartar.message || 'No se pudo descartar el brigadista.' },
+          { status: 400 }
+        );
+      }
+
+      return NextResponse.json({ ok: true });
+    }
+
     if (accion === 'crear_nodo_territorial') {
       const nodo = body.nodo ?? {};
       const region = String(nodo.region || 'Piura').trim();
