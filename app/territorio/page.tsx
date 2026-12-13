@@ -12,6 +12,7 @@ import {
   PlusCircle,
   PackageCheck,
   Stethoscope,
+  Users,
   CheckCircle2,
   Trash2,
 } from 'lucide-react';
@@ -76,6 +77,20 @@ type BrigadistaSalud = {
   created_at?: string;
 };
 
+type VoluntarioTerritorial = {
+  id: string;
+  nombre_completo: string;
+  whatsapp: string;
+  region: string;
+  provincia_distrito: string;
+  sector_o_cuadra: string;
+  area_apoyo: string;
+  disponibilidad: string;
+  notas: string | null;
+  activo: boolean;
+  created_at?: string;
+};
+
 const ETIQUETA_RIESGO: Record<string, { texto: string; clase: string }> = {
   rojo: { texto: 'Alarma / Urgente', clase: 'bg-rose-100 text-rose-900 border-rose-300' },
   ambar: { texto: 'Prioritario', clase: 'bg-amber-100 text-amber-950 border-amber-300' },
@@ -97,6 +112,13 @@ const ETIQUETA_MODALIDAD: Record<string, string> = {
   orientacion_dengue: 'Orientación febriles / dengue',
 };
 
+const ETIQUETA_AREA_VOLUNTARIO: Record<string, string> = {
+  apoyo_campanas: 'Apoyo en campañas y triaje',
+  logistica_entrega: 'Logística, empadronamiento y entrega',
+  prevencion_drenaje: 'Prevención, criaderos y drenaje',
+  difusion_comunitaria: 'Difusión y apoyo vecinal',
+};
+
 function urlWa(raw?: string | null, msg?: string): string | null {
   if (!raw) return null;
   const d = raw.replace(/\D/g, '');
@@ -110,9 +132,11 @@ export default function TerritorioComandoPage() {
   const [reportes, setReportes] = useState<ReporteTerritorial[]>([]);
   const [entregas, setEntregas] = useState<EntregaRegistro[]>([]);
   const [brigadistas, setBrigadistas] = useState<BrigadistaSalud[]>([]);
+  const [voluntarios, setVoluntarios] = useState<VoluntarioTerritorial[]>([]);
   const [filtroRiesgo, setFiltroRiesgo] = useState<string>('todos');
   const [filtroDistrito, setFiltroDistrito] = useState<string>('todos');
   const [filtroBrigada, setFiltroBrigada] = useState<'todos' | 'pendientes' | 'aprobados'>('todos');
+  const [filtroVoluntario, setFiltroVoluntario] = useState<'todos' | 'pendientes' | 'activos'>('todos');
   const [cargando, setCargando] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [avisoOk, setAvisoOk] = useState<string | null>(null);
@@ -156,6 +180,7 @@ export default function TerritorioComandoPage() {
         { data: rData, error: rErr },
         { data: eData },
         { data: bData },
+        { data: vData },
       ] = await Promise.all([
         supabasePublic
           .from('nodos_territoriales')
@@ -177,6 +202,11 @@ export default function TerritorioComandoPage() {
           .select('*')
           .order('created_at', { ascending: false })
           .limit(100),
+        supabasePublic
+          .from('voluntarios_territoriales')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .limit(100),
       ]);
 
       if (nErr) throw new Error(nErr.message);
@@ -187,6 +217,7 @@ export default function TerritorioComandoPage() {
       setReportes((rData ?? []) as ReporteTerritorial[]);
       setEntregas((eData ?? []) as EntregaRegistro[]);
       setBrigadistas((bData ?? []) as BrigadistaSalud[]);
+      setVoluntarios((vData ?? []) as VoluntarioTerritorial[]);
 
       if (!nodoEntregaId && listaNodos.length > 0) {
         setNodoEntregaId(listaNodos[0].id);
@@ -385,6 +416,41 @@ export default function TerritorioComandoPage() {
     }
   }
 
+  async function gestionarVoluntario(
+    voluntarioId: string,
+    decision: 'aprobar' | 'descartar'
+  ) {
+    setErrorMsg(null);
+    setAvisoOk(null);
+    try {
+      const res = await fetch('/api/operacion', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          accion: 'gestionar_voluntario',
+          voluntario_id: voluntarioId,
+          decision,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || json?.ok === false) {
+        throw new Error(json?.error || 'No se pudo actualizar el voluntario.');
+      }
+
+      if (decision === 'aprobar') {
+        setVoluntarios((prev) =>
+          prev.map((v) => (v.id === voluntarioId ? { ...v, activo: true } : v))
+        );
+        setAvisoOk('Voluntario comunitario aprobado y activado en territorio.');
+      } else {
+        setVoluntarios((prev) => prev.filter((v) => v.id !== voluntarioId));
+        setAvisoOk('Postulación de voluntario descartada.');
+      }
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Error al gestionar voluntario.');
+    }
+  }
+
   if (!autorizado) {
     return (
       <main className="min-h-screen bg-[#FAF8F5] text-slate-900 px-4 py-12 flex items-center justify-center">
@@ -399,7 +465,7 @@ export default function TerritorioComandoPage() {
             <h1 className="text-xl font-extrabold text-[#0B1F3A]">Acceso Restringido</h1>
             <p className="text-xs text-slate-600">
               Ingresa la clave de coordinación para gestionar avisos, coordinadores de sector,
-              brigadas y entregas.
+              brigadas, voluntarios y entregas.
             </p>
           </div>
 
@@ -432,6 +498,7 @@ export default function TerritorioComandoPage() {
   const totalAmbar = reportes.filter((r) => r.nivel_riesgo === 'ambar').length;
   const totalVerde = reportes.filter((r) => r.nivel_riesgo === 'verde').length;
   const brigadistasAprobadosCount = brigadistas.filter((b) => b.aprobado).length;
+  const voluntariosActivosCount = voluntarios.filter((v) => v.activo).length;
 
   const distritosUnicos = Array.from(
     new Set(reportes.map((r) => r.provincia_distrito).filter(Boolean))
@@ -472,6 +539,12 @@ export default function TerritorioComandoPage() {
     return true;
   });
 
+  const voluntariosFiltrados = voluntarios.filter((v) => {
+    if (filtroVoluntario === 'pendientes') return !v.activo;
+    if (filtroVoluntario === 'activos') return v.activo;
+    return true;
+  });
+
   return (
     <main className="min-h-screen bg-[#FAF8F5] text-slate-900 px-4 py-6 sm:py-8">
       <div className="max-w-6xl mx-auto space-y-6">
@@ -486,7 +559,7 @@ export default function TerritorioComandoPage() {
             </h1>
             <p className="text-xs sm:text-sm text-slate-600">
               Coordinación comunitaria para Catacaos y el norte: seguimiento de febriles/dengue,
-              lluvias/río, brigadas médicas, líderes de sector y entregas.
+              lluvias/río, brigadas médicas, voluntarios, líderes de sector y entregas.
             </p>
           </div>
 
@@ -534,7 +607,7 @@ export default function TerritorioComandoPage() {
           </div>
         )}
 
-        <section className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           <div className="rounded-2xl bg-rose-50 border border-rose-200 p-4">
             <p className="text-[11px] font-bold uppercase text-rose-800">Alarma / Urgente</p>
             <p className="text-2xl font-extrabold text-rose-950 mt-1">{totalRojo}</p>
@@ -548,7 +621,7 @@ export default function TerritorioComandoPage() {
             <p className="text-2xl font-extrabold text-emerald-950 mt-1">{totalVerde}</p>
           </div>
           <div className="rounded-2xl bg-white border border-slate-200 p-4">
-            <p className="text-[11px] font-bold uppercase text-slate-500">Nodos / Líderes Activos</p>
+            <p className="text-[11px] font-bold uppercase text-slate-500">Nodos Activos</p>
             <p className="text-2xl font-extrabold text-[#0B1F3A] mt-1">{nodos.length}</p>
           </div>
           <div className="rounded-2xl bg-teal-50 border border-teal-200 p-4">
@@ -556,6 +629,10 @@ export default function TerritorioComandoPage() {
             <p className="text-2xl font-extrabold text-teal-950 mt-1">
               {brigadistasAprobadosCount}
             </p>
+          </div>
+          <div className="rounded-2xl bg-sky-50 border border-sky-200 p-4">
+            <p className="text-[11px] font-bold uppercase text-sky-900">Voluntarios Activos</p>
+            <p className="text-2xl font-extrabold text-sky-950 mt-1">{voluntariosActivosCount}</p>
           </div>
         </section>
 
@@ -710,6 +787,137 @@ export default function TerritorioComandoPage() {
                           <span>WhatsApp</span>
                         </a>
                       )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        <section className="rounded-3xl bg-white border border-slate-200 p-5 sm:p-6 space-y-4 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-extrabold text-[#0B1F3A] flex items-center gap-2">
+                <Users className="w-5 h-5 text-sky-700" />
+                <span>Voluntarios Comunitarios ({voluntariosFiltrados.length})</span>
+              </h2>
+              <p className="text-xs text-slate-600">
+                Aprueba, descarta o contacta por WhatsApp a voluntarios registrados para campañas,
+                logística, prevención o apoyo vecinal.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  { id: 'todos', label: 'todos' },
+                  { id: 'pendientes', label: 'pendientes' },
+                  { id: 'activos', label: 'activos' },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setFiltroVoluntario(tab.id)}
+                  className={`rounded-xl px-3 py-1.5 text-xs font-bold capitalize transition ${
+                    filtroVoluntario === tab.id
+                      ? 'bg-[#0B1F3A] text-white'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {voluntariosFiltrados.length === 0 ? (
+            <p className="text-xs text-slate-500 py-4">
+              No hay registros de voluntarios en este filtro todavía.
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              {voluntariosFiltrados.map((v) => {
+                const waVol = urlWa(
+                  v.whatsapp,
+                  `Hola ${v.nombre_completo}, te saludamos desde Minka Salud por tu postulación como voluntario en ${v.provincia_distrito} · ${v.sector_o_cuadra}.`
+                );
+
+                return (
+                  <div
+                    key={v.id}
+                    className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 flex flex-col justify-between gap-3"
+                  >
+                    <div className="space-y-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-sm font-extrabold text-[#0B1F3A]">
+                          {v.nombre_completo}
+                        </p>
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${
+                            v.activo
+                              ? 'bg-emerald-100 text-emerald-900'
+                              : 'bg-amber-100 text-amber-950'
+                          }`}
+                        >
+                          {v.activo ? 'Voluntario Activo' : 'Pendiente'}
+                        </span>
+                      </div>
+
+                      <p className="text-xs font-bold text-slate-800">
+                        {ETIQUETA_AREA_VOLUNTARIO[v.area_apoyo] || v.area_apoyo}
+                      </p>
+
+                      <p className="text-xs text-slate-600">
+                        <strong>Zona:</strong> {v.provincia_distrito} · {v.sector_o_cuadra} (
+                        {v.region})
+                      </p>
+
+                      <p className="text-xs text-slate-600">
+                        <strong>Disp.:</strong> {v.disponibilidad} · <strong>Tel.:</strong>{' '}
+                        {v.whatsapp}
+                      </p>
+
+                      {v.notas && (
+                        <p className="text-xs text-slate-600 bg-white border border-slate-200 rounded-xl px-3 py-2">
+                          {v.notas}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      {!v.activo && (
+                        <button
+                          type="button"
+                          onClick={() => gestionarVoluntario(v.id, 'aprobar')}
+                          className="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold px-3 py-2 text-xs inline-flex items-center gap-1"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>Aprobar Voluntario</span>
+                        </button>
+                      )}
+
+                      {waVol && (
+                        <a
+                          href={waVol}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-2 text-xs inline-flex items-center gap-1"
+                        >
+                          <PhoneCall className="w-3.5 h-3.5" />
+                          <span>WhatsApp</span>
+                        </a>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => gestionarVoluntario(v.id, 'descartar')}
+                        className="rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-800 font-bold px-3 py-2 text-xs inline-flex items-center gap-1 ml-auto"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Descartar</span>
+                      </button>
                     </div>
                   </div>
                 );

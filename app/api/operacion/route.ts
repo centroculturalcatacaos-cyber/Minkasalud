@@ -450,6 +450,50 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    if (accion === 'gestionar_voluntario') {
+      const voluntarioId = String(body.voluntario_id ?? '').trim();
+      const decision = String(body.decision ?? '').trim();
+
+      if (!voluntarioId || !['aprobar', 'descartar'].includes(decision)) {
+        return NextResponse.json(
+          { ok: false, error: 'Datos inválidos para gestionar el voluntario.' },
+          { status: 400 }
+        );
+      }
+
+      if (decision === 'aprobar') {
+        const { data: volAprobado, error: errAprobar } = await supabaseAdmin
+          .from('voluntarios_territoriales')
+          .update({ activo: true })
+          .eq('id', voluntarioId)
+          .select()
+          .single();
+
+        if (errAprobar || !volAprobado) {
+          return NextResponse.json(
+            { ok: false, error: errAprobar?.message || 'No se pudo aprobar el voluntario.' },
+            { status: 400 }
+          );
+        }
+
+        return NextResponse.json({ ok: true, data: volAprobado });
+      }
+
+      const { error: errDescartar } = await supabaseAdmin
+        .from('voluntarios_territoriales')
+        .delete()
+        .eq('id', voluntarioId);
+
+      if (errDescartar) {
+        return NextResponse.json(
+          { ok: false, error: errDescartar.message || 'No se pudo descartar el voluntario.' },
+          { status: 400 }
+        );
+      }
+
+      return NextResponse.json({ ok: true });
+    }
+
     if (accion === 'crear_nodo_territorial') {
       const nodo = body.nodo ?? {};
       const region = String(nodo.region || 'Piura').trim();
