@@ -19,7 +19,7 @@ export default function SiteHeader() {
   const pathname = usePathname();
 
   const navItems = [
-    { href: '/red-territorial', label: 'Sectores', isStar: false },
+    { href: '/red-territorial', label: 'Coordinadores / Sectores', isStar: false },
     { href: '/territorio', label: '★', isStar: true },
   ];
 
