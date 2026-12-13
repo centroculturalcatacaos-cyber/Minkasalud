@@ -12,7 +12,6 @@ import {
   Stethoscope,
   HandHeart,
   ClipboardCheck,
-  KeyRound,
   X,
   CheckCircle2,
 } from 'lucide-react';
@@ -81,16 +80,15 @@ export default function RedTerritorialPublicaPage() {
   const [regionFiltro, setRegionFiltro] = useState('todas');
   const [cargando, setCargando] = useState(true);
 
-  // Estado de sesión para coordinadores ya aprobados (muestra "Formulario EDAN" en el header)
   const [coordinadorAprobado, setCoordinadorAprobado] = useState<SesionCoordinador | null>(null);
-  const [modalClaveCoordAbierto, setModalClaveCoordAbierto] = useState(false);
-  const [codigoAcceso, setCodigoAcceso] = useState('');
-  const [verificandoCodigo, setVerificandoCodigo] = useState(false);
-  const [errorCodigo, setErrorCodigo] = useState<string | null>(null);
+  const [modalAccesoCoordAbierto, setModalAccesoCoordAbierto] = useState(false);
+  const [dniAcceso, setDniAcceso] = useState('');
+  const [verificandoDni, setVerificandoDni] = useState(false);
+  const [errorDni, setErrorDni] = useState<string | null>(null);
 
-  // Modal postulación coordinador
   const [modalCoordAbierto, setModalCoordAbierto] = useState(false);
   const [nombrePostulante, setNombrePostulante] = useState('');
+  const [dniPostulante, setDniPostulante] = useState('');
   const [whatsappPostulante, setWhatsappPostulante] = useState('');
   const [regionPostulante, setRegionPostulante] = useState('Piura');
   const [distritoPostulante, setDistritoPostulante] = useState('Catacaos');
@@ -102,7 +100,6 @@ export default function RedTerritorialPublicaPage() {
   const [errorPostulacion, setErrorPostulacion] = useState<string | null>(null);
   const [postulacionEnviada, setPostulacionEnviada] = useState(false);
 
-  // Modal profesional salud / brigadas
   const [modalSaludAbierto, setModalSaludAbierto] = useState(false);
   const [profNombre, setProfNombre] = useState('');
   const [profEspecialidad, setProfEspecialidad] = useState('');
@@ -118,7 +115,6 @@ export default function RedTerritorialPublicaPage() {
   const [errorSalud, setErrorSalud] = useState<string | null>(null);
   const [saludEnviada, setSaludEnviada] = useState(false);
 
-  // Modal voluntario
   const [modalVoluntarioAbierto, setModalVoluntarioAbierto] = useState(false);
   const [volNombre, setVolNombre] = useState('');
   const [volWhatsapp, setVolWhatsapp] = useState('');
@@ -147,7 +143,6 @@ export default function RedTerritorialPublicaPage() {
     async function cargarVistaPublica() {
       setCargando(true);
       try {
-        // Nota: se omiten columnas sensibles como teléfonos en la consulta pública
         const [{ data: nodosData }, { data: reportesData }] = await Promise.all([
           supabasePublic
             .from('nodos_territoriales')
@@ -236,33 +231,30 @@ export default function RedTerritorialPublicaPage() {
     cargarVistaPublica();
   }, []);
 
-  async function activarSesionCoordinador(e: React.FormEvent) {
+  async function validarCoordinadorPorDni(e: React.FormEvent) {
     e.preventDefault();
-    setErrorCodigo(null);
+    setErrorDni(null);
 
-    const limpia = codigoAcceso.trim();
-    if (!limpia) {
-      setErrorCodigo('Ingresa tu código de coordinador aprobado.');
+    const limpio = dniAcceso.trim();
+    if (!limpio) {
+      setErrorDni('Ingresa tu DNI.');
       return;
     }
 
-    setVerificandoCodigo(true);
+    setVerificandoDni(true);
     try {
       const res = await fetch('/api/operacion', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           accion: 'validar_acceso_edan',
-          codigo: limpia,
+          dni: limpio,
         }),
       });
 
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json?.ok || !json?.coordinador) {
-        throw new Error(
-          json?.error ||
-            'No se pudo validar el código. Solo coordinadores ya aprobados tienen acceso al Formulario EDAN.'
-        );
+        throw new Error(json?.error || 'No se pudo validar el DNI.');
       }
 
       const sesion: SesionCoordinador = {
@@ -275,14 +267,12 @@ export default function RedTerritorialPublicaPage() {
       if (typeof window !== 'undefined') {
         sessionStorage.setItem(STORAGE_KEY_COORD, JSON.stringify(sesion));
       }
-      setCodigoAcceso('');
-      setModalClaveCoordAbierto(false);
+      setDniAcceso('');
+      setModalAccesoCoordAbierto(false);
     } catch (err) {
-      setErrorCodigo(
-        err instanceof Error ? err.message : 'Código no válido o coordinador no aprobado.'
-      );
+      setErrorDni(err instanceof Error ? err.message : 'Error al validar DNI.');
     } finally {
-      setVerificandoCodigo(false);
+      setVerificandoDni(false);
     }
   }
 
@@ -311,6 +301,7 @@ export default function RedTerritorialPublicaPage() {
           accion: 'postular_coordinador_sector',
           coordinador: {
             lider_nombre: nombrePostulante.trim(),
+            lider_dni: dniPostulante.trim() || null,
             lider_whatsapp: whatsappPostulante.trim(),
             region: regionPostulante.trim() || 'Piura',
             provincia_distrito: distritoPostulante.trim() || 'Catacaos',
@@ -329,6 +320,7 @@ export default function RedTerritorialPublicaPage() {
 
       setPostulacionEnviada(true);
       setNombrePostulante('');
+      setDniPostulante('');
       setWhatsappPostulante('');
       setSectorPostulante('');
       setApoyoPostulante('');
@@ -479,7 +471,7 @@ export default function RedTerritorialPublicaPage() {
                 Minka Salud · Brigada Médica Humanitaria
               </span>
               <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A]">
-                Sectores / Coordinadores
+                Coordinadores / Sectores
               </h1>
               <p className="text-xs sm:text-sm text-slate-600 max-w-2xl">
                 Ubica al coordinador de tu sector en Catacaos y otras zonas del norte ante lluvias,
@@ -488,7 +480,6 @@ export default function RedTerritorialPublicaPage() {
               </p>
             </div>
 
-            {/* Zona de acceso en el header: el botón Formulario EDAN solo aparece si está aprobado */}
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               {coordinadorAprobado ? (
                 <>
@@ -512,13 +503,13 @@ export default function RedTerritorialPublicaPage() {
                 <button
                   type="button"
                   onClick={() => {
-                    setErrorCodigo(null);
-                    setModalClaveCoordAbierto(true);
+                    setErrorDni(null);
+                    setModalAccesoCoordAbierto(true);
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold px-3 py-2 text-xs transition"
+                  className="inline-flex items-center gap-2 rounded-2xl border border-[#0B1F3A] bg-white hover:bg-slate-50 text-[#0B1F3A] font-extrabold px-4 py-2.5 text-xs sm:text-sm transition"
                 >
-                  <KeyRound className="w-3.5 h-3.5 text-[#0B1F3A]" />
-                  <span>Acceso Coordinadores</span>
+                  <ClipboardCheck className="w-4 h-4 text-emerald-700" />
+                  <span>Coordinadores / Sectores</span>
                 </button>
               )}
             </div>
@@ -720,22 +711,21 @@ export default function RedTerritorialPublicaPage() {
         </section>
       </div>
 
-      {/* Modal para validar código de coordinador aprobado y habilitar Formulario EDAN */}
-      {modalClaveCoordAbierto && (
+      {modalAccesoCoordAbierto && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 px-4 py-6">
           <div className="w-full max-w-md rounded-3xl bg-white border border-slate-200 p-5 sm:p-6 shadow-xl space-y-4">
             <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
               <div>
                 <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">
-                  Coordinadores Aprobados
+                  Coordinadores / Sectores
                 </span>
                 <h2 className="text-lg font-extrabold text-[#0B1F3A] mt-0.5">
-                  Habilitar Formulario EDAN
+                  Acceso Coordinador Aprobado
                 </h2>
               </div>
               <button
                 type="button"
-                onClick={() => setModalClaveCoordAbierto(false)}
+                onClick={() => setModalAccesoCoordAbierto(false)}
                 className="rounded-xl border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100"
                 aria-label="Cerrar"
               >
@@ -743,38 +733,33 @@ export default function RedTerritorialPublicaPage() {
               </button>
             </div>
 
-            <p className="text-xs text-slate-600 leading-relaxed">
-              Ingresa tu código de coordinador aprobado para mostrar el botón{' '}
-              <strong>Formulario EDAN</strong> en la cabecera. No se utiliza tu número telefónico.
-            </p>
-
-            <form onSubmit={activarSesionCoordinador} className="space-y-3 text-xs">
-              {errorCodigo && (
+            <form onSubmit={validarCoordinadorPorDni} className="space-y-3 text-xs">
+              {errorDni && (
                 <div className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 font-semibold text-rose-800">
-                  {errorCodigo}
+                  {errorDni}
                 </div>
               )}
 
               <div>
-                <label className="block font-bold text-slate-700 mb-1">
-                  Código de coordinador aprobado *
-                </label>
+                <label className="block font-bold text-slate-700 mb-1">DNI del coordinador *</label>
                 <input
-                  type="password"
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={8}
                   required
-                  value={codigoAcceso}
-                  onChange={(e) => setCodigoAcceso(e.target.value)}
-                  placeholder="Ej. EDAN-CAT-01"
+                  value={dniAcceso}
+                  onChange={(e) => setDniAcceso(e.target.value)}
+                  placeholder="Ej. 45678912"
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"
                 />
               </div>
 
               <button
                 type="submit"
-                disabled={verificandoCodigo}
+                disabled={verificandoDni}
                 className="w-full rounded-2xl bg-[#0B1F3A] hover:bg-slate-800 disabled:opacity-50 text-white font-extrabold py-3 text-xs sm:text-sm transition"
               >
-                {verificandoCodigo ? 'Verificando...' : 'Validar acceso'}
+                {verificandoDni ? 'Verificando...' : 'Continuar'}
               </button>
             </form>
           </div>
@@ -992,7 +977,7 @@ export default function RedTerritorialPublicaPage() {
                   </div>
                 )}
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className="block font-bold text-slate-700 mb-1">Nombre completo *</label>
                     <input
@@ -1001,6 +986,19 @@ export default function RedTerritorialPublicaPage() {
                       value={nombrePostulante}
                       onChange={(e) => setNombrePostulante(e.target.value)}
                       placeholder="Ej. María Mendoza"
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">DNI</label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={8}
+                      value={dniPostulante}
+                      onChange={(e) => setDniPostulante(e.target.value)}
+                      placeholder="8 dígitos"
                       className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"
                     />
                   </div>
