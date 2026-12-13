@@ -31,6 +31,91 @@ export async function POST(req: Request) {
     callbackId = String(callback.id || '');
     const rawData = String(callback.data);
 
+    if (rawData.startsWith('vol_aprobar:') || rawData.startsWith('vol_rechazar:')) {
+      const idx = rawData.indexOf(':');
+      const accionVol = rawData.slice(0, idx);
+      const volId = rawData.slice(idx + 1);
+      const esUuid =
+        typeof volId === 'string' &&
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(volId);
+
+      if (!esUuid) {
+        throw new Error('ID de voluntario inválido');
+      }
+
+      let nombreVol = '';
+      if (accionVol === 'vol_aprobar') {
+        const { data: volAct, error: errVolAprobar } = await supabaseAdmin
+          .from('voluntarios_territoriales')
+          .update({ activo: true })
+          .eq('id', volId)
+          .select('nombre_completo, provincia_distrito, sector_o_cuadra')
+          .maybeSingle();
+
+        if (errVolAprobar) {
+          throw new Error(`Aprobar voluntario: ${errVolAprobar.message}`);
+        }
+
+        if (volAct?.nombre_completo) {
+          nombreVol = `<b>${volAct.nombre_completo}</b> (${volAct.provincia_distrito} · ${volAct.sector_o_cuadra})`;
+        }
+      } else {
+        const { error: errVolRechazar } = await supabaseAdmin
+          .from('voluntarios_territoriales')
+          .delete()
+          .eq('id', volId)
+          .eq('activo', false);
+
+        if (errVolRechazar) {
+          throw new Error(`Descartar voluntario: ${errVolRechazar.message}`);
+        }
+      }
+
+      if (botToken && callbackId) {
+        await fetch(`https://api.telegram.org/bot${botToken}/answerCallbackQuery`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            callback_query_id: callbackId,
+            text:
+              accionVol === 'vol_aprobar'
+                ? '✅ Voluntario aprobado'
+                : '❌ Voluntario descartado',
+          }),
+        });
+
+        const chatId = callback.message?.chat?.id;
+        const messageId = callback.message?.message_id;
+
+        if (chatId && messageId) {
+          await fetch(`https://api.telegram.org/bot${botToken}/editMessageReplyMarkup`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              chat_id: chatId,
+              message_id: messageId,
+              reply_markup: { inline_keyboard: [] },
+            }),
+          });
+
+          await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              chat_id: chatId,
+              text:
+                accionVol === 'vol_aprobar'
+                  ? `🙋‍♂️ Voluntario aprobado: ${nombreVol || `<code>${volId.slice(0, 14)}</code>`}`
+                  : `❌ Postulación de voluntario <code>${volId.slice(0, 14)}</code> descartada.`,
+              parse_mode: 'HTML',
+            }),
+          });
+        }
+      }
+
+      return NextResponse.json({ ok: true });
+    }
+
     if (rawData.startsWith('brig_aprobar:') || rawData.startsWith('brig_rechazar:')) {
       const idx = rawData.indexOf(':');
       const accionBrig = rawData.slice(0, idx);
