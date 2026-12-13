@@ -7,6 +7,10 @@ import {
   PhoneCall,
   AlertCircle,
   RefreshCw,
+  HeartHandshake,
+  X,
+  CheckCircle2,
+  Clock,
 } from 'lucide-react';
 import { supabasePublic } from '@/lib/supabase';
 
@@ -19,11 +23,11 @@ type AlertaTerritorial = {
   tipo_evento: string;
   nivel_riesgo: 'verde' | 'ambar' | 'rojo';
   descripcion: string;
-  contacto_nombre: string | null;
-  contacto_whatsapp: string | null;
   estado: 'pendiente' | 'en_ruta' | 'derivado_salud' | 'atendido';
   created_at: string;
 };
+
+const WHATSAPP_CENTRAL = '51948263586';
 
 const PESO_RIESGO: Record<AlertaTerritorial['nivel_riesgo'], number> = {
   rojo: 0,
@@ -49,6 +53,24 @@ const ESTILO_RIESGO: Record<
   },
 };
 
+const ESTILO_ESTADO: Record<
+  Exclude<AlertaTerritorial['estado'], 'atendido'>,
+  { etiqueta: string; clase: string }
+> = {
+  pendiente: {
+    etiqueta: 'Abierto · Por atender',
+    clase: 'bg-slate-100 text-slate-800 border-slate-300',
+  },
+  en_ruta: {
+    etiqueta: 'En coordinación / En ruta',
+    clase: 'bg-sky-100 text-sky-900 border-sky-300',
+  },
+  derivado_salud: {
+    etiqueta: 'Derivado a salud',
+    clase: 'bg-indigo-100 text-indigo-900 border-indigo-300',
+  },
+};
+
 const ETIQUETA_EVENTO: Record<string, string> = {
   dengue_febril: 'Fiebre / Posible Dengue',
   criadero: 'Criadero / Agua Estancada',
@@ -57,24 +79,20 @@ const ETIQUETA_EVENTO: Record<string, string> = {
   solicitud_insumo: 'Apoyo / Insumo en Sector',
 };
 
-function construirLinkWhatsapp(telefono?: string | null, texto?: string): string | null {
-  if (!telefono) return null;
-  const digitos = telefono.replace(/\D/g, '');
-  if (!digitos) return null;
-  const numeroPe =
-    digitos.startsWith('51') && digitos.length >= 11
-      ? digitos.slice(0, 11)
-      : digitos.length === 9
-        ? `51${digitos}`
-        : digitos;
-  return `https://wa.me/${numeroPe}${texto ? `?text=${encodeURIComponent(texto)}` : ''}`;
-}
-
 export default function HomePage() {
   const [alertas, setAlertas] = useState<AlertaTerritorial[]>([]);
   const [cargando, setCargando] = useState(true);
   const [soloUrgentes, setSoloUrgentes] = useState(false);
   const [mensajeEstado, setMensajeEstado] = useState<string | null>(null);
+
+  // Estado del modal para ofrecer ayuda
+  const [alertaSeleccionada, setAlertaSeleccionada] = useState<AlertaTerritorial | null>(null);
+  const [ayudanteNombre, setAyudanteNombre] = useState('');
+  const [ayudanteWhatsapp, setAyudanteWhatsapp] = useState('');
+  const [ayudanteAporte, setAyudanteAporte] = useState('');
+  const [enviandoOferta, setEnviandoOferta] = useState(false);
+  const [errorModal, setErrorModal] = useState<string | null>(null);
+  const [linkCentralListo, setLinkCentralListo] = useState<string | null>(null);
 
   async function cargarAlertas() {
     setCargando(true);
@@ -82,7 +100,9 @@ export default function HomePage() {
     try {
       const { data, error } = await supabasePublic
         .from('reportes_territoriales')
-        .select('*')
+        .select(
+          'id, region, provincia_distrito, sector, referencia_ubicacion, tipo_evento, nivel_riesgo, descripcion, estado, created_at'
+        )
         .neq('estado', 'atendido')
         .order('created_at', { ascending: false })
         .limit(30);
@@ -114,20 +134,67 @@ export default function HomePage() {
     return alertas.filter((a) => a.nivel_riesgo === 'rojo');
   }, [alertas, soloUrgentes]);
 
-  function registrarSeguimientoContacto(alerta: AlertaTerritorial) {
-    fetch('/api/operacion', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      keepalive: true,
-      body: JSON.stringify({
-        accion: 'notificar_contacto_alerta',
-        reporte_id: alerta.id,
-        provincia_distrito: alerta.provincia_distrito,
-        sector: alerta.sector,
-        tipo_evento: alerta.tipo_evento,
-        nivel_riesgo: alerta.nivel_riesgo,
-      }),
-    }).catch(() => {});
+  function abrirModalAyuda(alerta: AlertaTerritorial) {
+    setAlertaSeleccionada(alerta);
+    setErrorModal(null);
+    setLinkCentralListo(null);
+    setAyudanteAporte('');
+  }
+
+  function cerrarModalAyuda() {
+    setAlertaSeleccionada(null);
+    setErrorModal(null);
+    setLinkCentralListo(null);
+  }
+
+  async function enviarOfertaAyuda(e: React.FormEvent) {
+    e.preventDefault();
+    if (!alertaSeleccionada) return;
+
+    const nombre = ayudanteNombre.trim();
+    const whatsapp = ayudanteWhatsapp.trim();
+    const aporte = ayudanteAporte.trim();
+
+    if (!nombre || !whatsapp || !aporte) {
+      setErrorModal('Por favor completa tu nombre, WhatsApp y cómo puedes apoyar.');
+      return;
+    }
+
+    setEnviandoOferta(true);
+    setErrorModal(null);
+
+    try {
+      const tipoTexto =
+        ETIQUETA_EVENTO[alertaSeleccionada.tipo_evento] || alertaSeleccionada.tipo_evento;
+
+      const res = await fetch('/api/operacion', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          accion: 'ofrecer_ayuda_alerta',
+          reporte_id: alertaSeleccionada.id,
+          provincia_distrito: alertaSeleccionada.provincia_distrito,
+          sector: alertaSeleccionada.sector,
+          tipo_evento: tipoTexto,
+          nivel_riesgo: alertaSeleccionada.nivel_riesgo,
+          ayudante_nombre: nombre,
+          ayudante_whatsapp: whatsapp,
+          ayudante_aporte: aporte,
+        }),
+      });
+
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || json?.ok === false) {
+        throw new Error(json?.error || 'No se pudo registrar tu oferta de ayuda.');
+      }
+
+      const textoWa = `Hola Coordinación Minka Salud, soy ${nombre} (${whatsapp}). Quiero ayudar en el caso "${tipoTexto}" de ${alertaSeleccionada.provincia_distrito} · ${alertaSeleccionada.sector} (ID: ${alertaSeleccionada.id.slice(0, 8)}). Puedo apoyar con: ${aporte}.`;
+      setLinkCentralListo(`https://wa.me/${WHATSAPP_CENTRAL}?text=${encodeURIComponent(textoWa)}`);
+    } catch (err) {
+      setErrorModal(err instanceof Error ? err.message : 'Ocurrió un error al enviar.');
+    } finally {
+      setEnviandoOferta(false);
+    }
   }
 
   return (
@@ -219,8 +286,8 @@ export default function HomePage() {
                 Pedidos de Ayuda y Alertas Activas ({alertasVisibles.length})
               </h2>
               <p className="text-xs sm:text-sm text-slate-600">
-                Conecta de inmediato con quien necesita apoyo para coordinar la atención en
-                territorio.
+                Postúlate para apoyar en un caso activo y coordina directamente con la central de
+                Minka Salud.
               </p>
             </div>
 
@@ -269,11 +336,12 @@ export default function HomePage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {alertasVisibles.map((alerta) => {
                 const estilo = ESTILO_RIESGO[alerta.nivel_riesgo] ?? ESTILO_RIESGO.ambar;
+                const estadoClave =
+                  alerta.estado === 'atendido' ? 'pendiente' : alerta.estado || 'pendiente';
+                const estadoInfo = ESTILO_ESTADO[estadoClave] ?? ESTILO_ESTADO.pendiente;
                 const tipoTexto = ETIQUETA_EVENTO[alerta.tipo_evento] || alerta.tipo_evento;
-                const mensajeWa = `Hola, escribo desde Minka Salud para apoyar con el reporte "${tipoTexto}" en ${alerta.provincia_distrito} · ${alerta.sector}: "${alerta.descripcion}".`;
-                const linkWa =
-                  construirLinkWhatsapp(alerta.contacto_whatsapp, mensajeWa) ||
-                  construirLinkWhatsapp('948263586', mensajeWa);
+                const yaEnAtencion =
+                  estadoClave === 'en_ruta' || estadoClave === 'derivado_salud';
 
                 return (
                   <article
@@ -282,12 +350,21 @@ export default function HomePage() {
                   >
                     <div className="space-y-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span
-                          className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold ${estilo.clase}`}
-                        >
-                          <AlertCircle className="h-3.5 w-3.5" />
-                          {estilo.etiqueta}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold ${estilo.clase}`}
+                          >
+                            <AlertCircle className="h-3.5 w-3.5" />
+                            {estilo.etiqueta}
+                          </span>
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${estadoInfo.clase}`}
+                          >
+                            <Clock className="h-3 w-3" />
+                            {estadoInfo.etiqueta}
+                          </span>
+                        </div>
+
                         <span className="rounded-full bg-slate-200 px-2.5 py-0.5 text-[11px] font-bold text-slate-800">
                           {tipoTexto}
                         </span>
@@ -311,19 +388,19 @@ export default function HomePage() {
                       )}
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200/80">
-                      {linkWa && (
-                        <a
-                          href={linkWa}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={() => registrarSeguimientoContacto(alerta)}
-                          className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-3.5 py-2 text-xs font-extrabold text-white transition"
-                        >
-                          <PhoneCall className="h-3.5 w-3.5" />
-                          <span>Contactar / Ayudar</span>
-                        </a>
-                      )}
+                    <div className="pt-2 border-t border-slate-200/80">
+                      <button
+                        type="button"
+                        onClick={() => abrirModalAyuda(alerta)}
+                        className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-3.5 py-2.5 text-xs font-extrabold text-white transition"
+                      >
+                        <HeartHandshake className="h-4 w-4" />
+                        <span>
+                          {yaEnAtencion
+                            ? 'Apoyar / Reforzar atención'
+                            : 'Quiero ayudar en este caso'}
+                        </span>
+                      </button>
                     </div>
                   </article>
                 );
@@ -332,6 +409,130 @@ export default function HomePage() {
           )}
         </div>
       </section>
+
+      {alertaSeleccionada && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
+          <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xl space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">
+                  Canalizado por Coordinación Central
+                </span>
+                <h3 className="text-lg font-extrabold text-[#0B1F3A]">
+                  Quiero ayudar en {alertaSeleccionada.sector}
+                </h3>
+                <p className="text-xs text-slate-600 mt-0.5">
+                  {alertaSeleccionada.provincia_distrito} ·{' '}
+                  {ETIQUETA_EVENTO[alertaSeleccionada.tipo_evento] ||
+                    alertaSeleccionada.tipo_evento}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={cerrarModalAyuda}
+                className="rounded-xl p-1.5 text-slate-500 hover:bg-slate-100"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {linkCentralListo ? (
+              <div className="space-y-4">
+                <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 space-y-1.5">
+                  <p className="text-xs font-extrabold text-emerald-950 flex items-center gap-1.5">
+                    <CheckCircle2 className="h-4 w-4 text-emerald-700" />
+                    <span>¡Aviso enviado a la coordinación!</span>
+                  </p>
+                  <p className="text-xs text-emerald-900 leading-relaxed">
+                    Ya notificamos tu ofrecimiento al comando. Pulsa abajo para abrir el chat
+                    directo con la línea central de Minka Salud (948 263 586).
+                  </p>
+                </div>
+
+                <a
+                  href={linkCentralListo}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 py-3 text-xs sm:text-sm font-extrabold text-white transition"
+                >
+                  <PhoneCall className="h-4 w-4" />
+                  <span>Continuar en WhatsApp Central</span>
+                </a>
+              </div>
+            ) : (
+              <form onSubmit={enviarOfertaAyuda} className="space-y-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Tu nombre completo *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={ayudanteNombre}
+                    onChange={(e) => setAyudanteNombre(e.target.value)}
+                    placeholder="Ej. María Fernández"
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Tu número de WhatsApp *
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    value={ayudanteWhatsapp}
+                    onChange={(e) => setAyudanteWhatsapp(e.target.value)}
+                    placeholder="Ej. 944000111"
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    ¿Cómo puedes apoyar? *
+                  </label>
+                  <textarea
+                    rows={3}
+                    required
+                    value={ayudanteAporte}
+                    onChange={(e) => setAyudanteAporte(e.target.value)}
+                    placeholder="Ej. Soy médico y puedo orientar / Tengo movilidad / Puedo llevar suero y repelente"
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm"
+                  />
+                </div>
+
+                {errorModal && (
+                  <p className="text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
+                    {errorModal}
+                  </p>
+                )}
+
+                <div className="flex items-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={cerrarModalAyuda}
+                    className="rounded-xl border border-slate-300 bg-white hover:bg-slate-100 px-4 py-2.5 text-xs font-bold text-slate-700"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={enviandoOferta}
+                    className="flex-1 rounded-xl bg-[#0B1F3A] hover:bg-slate-900 disabled:opacity-50 px-4 py-2.5 text-xs font-extrabold text-white transition"
+                  >
+                    {enviandoOferta
+                      ? 'Registrando...'
+                      : 'Registrar y contactar central'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </main>
   );
 }

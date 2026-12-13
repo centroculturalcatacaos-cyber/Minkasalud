@@ -1,4 +1,5 @@
-﻿import { NextRequest, NextResponse } from 'next/server';
+﻿@'
+import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
 function obtenerSupabaseAdmin() {
@@ -23,12 +24,22 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { accion } = body;
 
-    if (accion === 'notificar_contacto_alerta') {
+    if (accion === 'ofrecer_ayuda_alerta') {
       const reporteId = String(body.reporte_id ?? '').trim();
       const provinciaDistrito = String(body.provincia_distrito || 'Catacaos').trim();
       const sector = String(body.sector || 'Sector').trim();
       const tipoEvento = String(body.tipo_evento || 'Alerta').trim();
       const nivelRiesgo = String(body.nivel_riesgo || 'ambar').trim();
+      const ayudanteNombre = String(body.ayudante_nombre ?? '').trim();
+      const ayudanteWhatsapp = String(body.ayudante_whatsapp ?? '').trim();
+      const ayudanteAporte = String(body.ayudante_aporte ?? '').trim();
+
+      if (!reporteId || !ayudanteNombre || !ayudanteWhatsapp || !ayudanteAporte) {
+        return NextResponse.json(
+          { ok: false, error: 'Completa tu nombre, WhatsApp y cómo puedes ayudar.' },
+          { status: 400 }
+        );
+      }
 
       const botToken = (
         process.env.TELEGRAM_BOT_TOKEN ||
@@ -43,10 +54,12 @@ export async function POST(req: NextRequest) {
 
       if (botToken && chatId) {
         const mensaje =
-          `📲 <b>MINKA SALUD · Seguimiento de Contacto</b>\n` +
-          `• Alguien abrió contacto/ayuda para el reporte <code>${reporteId.slice(0, 8)}</code>\n` +
-          `• Ubicación: <b>${provinciaDistrito} · ${sector}</b>\n` +
-          `• Evento: <b>${tipoEvento}</b> · Riesgo: <b>${nivelRiesgo.toUpperCase()}</b>`;
+          `🤝 <b>MINKA SALUD · Oferta de Ayuda en Alerta</b>\n` +
+          `• Voluntario/Apoyo: <b>${ayudanteNombre}</b>\n` +
+          `• WhatsApp: <b>${ayudanteWhatsapp}</b>\n` +
+          `• Ofrece: <i>${ayudanteAporte}</i>\n` +
+          `• Caso: <code>${reporteId.slice(0, 8)}</code> · <b>${provinciaDistrito} · ${sector}</b>\n` +
+          `• Evento: <b>${tipoEvento}</b> (${nivelRiesgo.toUpperCase()})`;
 
         await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
           method: 'POST',
@@ -55,6 +68,20 @@ export async function POST(req: NextRequest) {
             chat_id: chatId,
             text: mensaje,
             parse_mode: 'HTML',
+            reply_markup: {
+              inline_keyboard: [
+                [
+                  {
+                    text: '📦 Pasar Caso a En Ruta',
+                    callback_data: `rep_ruta:${reporteId}`,
+                  },
+                  {
+                    text: '✅ Marcar Atendido',
+                    callback_data: `rep_atendido:${reporteId}`,
+                  },
+                ],
+              ],
+            },
           }),
         }).catch(() => {});
       }
@@ -719,3 +746,4 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: mensaje }, { status: 500 });
   }
 }
+'@ | Set-Content -Path .\app\api\operacion\route.ts -Encoding UTF8
