@@ -2,20 +2,30 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Stethoscope } from 'lucide-react';
+import {
+  AlertCircle,
+  HeartPulse,
+  Stethoscope,
+  UserPlus,
+} from 'lucide-react';
+
+const WHATSAPP_BRIGADA_URL =
+  'https://wa.me/51948263586?text=' +
+  encodeURIComponent(
+    'Hola Brigada Médica Humanitaria / Minka Salud, necesito orientación o atención médica: '
+  );
 
 export default function SiteHeader() {
   const pathname = usePathname();
 
   const navItems = [
     { href: '/red-territorial', label: 'Sectores', isStar: false },
-    { href: '/emergencia', label: 'Reporte', isStar: false },
     { href: '/territorio', label: '★', isStar: true },
   ];
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
-      <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2.5 px-4 py-3">
         <Link href="/" className="flex items-center gap-2.5">
           <img
             src="/Solidario.png"
@@ -30,7 +40,7 @@ export default function SiteHeader() {
           </div>
         </Link>
 
-        <nav className="hidden md:flex items-center gap-1.5">
+        <nav className="hidden lg:flex items-center gap-1.5">
           {navItems.map((item) => {
             const activo = pathname?.startsWith(item.href);
             return (
@@ -55,19 +65,45 @@ export default function SiteHeader() {
           })}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <Link
+            href="/emergencia"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-extrabold px-3 py-2 text-xs transition shadow-sm"
+          >
+            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+            <span>Pedir Ayuda - Reportar</span>
+          </Link>
+
+          <a
+            href={WHATSAPP_BRIGADA_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-extrabold px-3 py-2 text-xs transition shadow-sm"
+          >
+            <HeartPulse className="w-3.5 h-3.5 shrink-0" />
+            <span>Atención Médica</span>
+          </a>
+
           <Link
             href="/red-territorial?brigada=1"
             className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold px-3 py-2 text-xs transition shadow-sm"
           >
             <Stethoscope className="w-3.5 h-3.5 shrink-0" />
-            <span>Brigadas y Campañas</span>
+            <span>Brigadas Campañas</span>
+          </Link>
+
+          <Link
+            href="/red-territorial?voluntario=1"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold px-3 py-2 text-xs transition shadow-sm"
+          >
+            <UserPlus className="w-3.5 h-3.5 shrink-0" />
+            <span>Voluntarios</span>
           </Link>
         </div>
       </div>
 
-      {/* Barra secundaria en móvil para no perder la navegación */}
-      <div className="flex md:hidden items-center gap-1.5 overflow-x-auto border-t border-slate-100 px-4 py-2 text-xs">
+      {/* Barra secundaria en móvil para enlaces rápidos */}
+      <div className="flex lg:hidden items-center gap-1.5 overflow-x-auto border-t border-slate-100 px-4 py-2 text-xs">
         {navItems.map((item) => {
           const activo = pathname?.startsWith(item.href);
           return (
