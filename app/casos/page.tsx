@@ -5,7 +5,54 @@ import DonarModal from '@/components/DonarModal';
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
+const HABILITAR_RECAUDACION_PUBLICA = false;
+
 export default async function CasosPage() {
+  if (!HABILITAR_RECAUDACION_PUBLICA) {
+    return (
+      <main className="min-h-screen bg-slate-50 text-slate-900 px-4 py-10">
+        <div className="mx-auto max-w-2xl rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm space-y-4">
+          <span className="inline-block rounded-full bg-amber-100 px-3 py-1 text-xs font-extrabold text-amber-900">
+            Transparencia institucional
+          </span>
+          <h1 className="text-xl font-black text-[#0B1F3A] sm:text-2xl">
+            Campañas y aportes en pausa hasta habilitar la cuenta de la Brigada
+          </h1>
+          <p className="text-sm leading-relaxed text-slate-600">
+            Para evitar cualquier suspicacia y resguardar la transparencia desde el arranque,
+            activaremos las campañas de recaudación en cuanto esté operativa la cuenta bancaria a
+            nombre de la <strong>Asociación Civil sin fines de lucro Brigada Médica Humanitaria</strong>.
+          </p>
+          <p className="text-sm leading-relaxed text-slate-600">
+            Mientras tanto, ya están activos el reporte rápido por sector, los coordinadores
+            territoriales y el registro de brigadas médicas.
+          </p>
+
+          <div className="flex flex-wrap gap-2.5 pt-2">
+            <Link
+              href="/emergencia"
+              className="rounded-xl bg-orange-600 px-4 py-2.5 text-xs font-extrabold text-white hover:bg-orange-700"
+            >
+              Aviso rápido en 30s
+            </Link>
+            <Link
+              href="/red-territorial"
+              className="rounded-xl bg-[#0B1F3A] px-4 py-2.5 text-xs font-extrabold text-white hover:bg-slate-800"
+            >
+              Coordinadores por sector
+            </Link>
+            <Link
+              href="/"
+              className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+            >
+              Volver al inicio
+            </Link>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
   const { data: campanas, error } = await supabase
     .from('campanas')
     .select('*')

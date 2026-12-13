@@ -21,9 +21,8 @@ export default function HomePage() {
                   Salud solidaria y alerta territorial desde el corazón de Catacaos
                 </h1>
                 <p className="max-w-2xl text-sm leading-relaxed text-slate-200 sm:text-base">
-                  Articulamos campañas médicas verificadas con establecimientos aliados y
-                  coordinamos respuestas rápidas por sector ante lluvias, crecida de río, criaderos
-                  y cuadros febriles.
+                  Coordinamos respuestas rápidas por sector ante lluvias, crecida de río, criaderos
+                  y cuadros febriles, junto con brigadas y campañas comunitarias verificadas.
                 </p>
               </div>
 
@@ -33,12 +32,6 @@ export default function HomePage() {
                   className="rounded-xl bg-orange-600 px-4 py-2.5 text-xs font-extrabold text-white transition hover:bg-orange-700 sm:text-sm"
                 >
                   Aviso rápido en 30s
-                </Link>
-                <Link
-                  href="/casos"
-                  className="rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-extrabold text-white transition hover:bg-emerald-700 sm:text-sm"
-                >
-                  Ver campañas y casos
                 </Link>
                 <Link
                   href="/red-territorial"
@@ -67,8 +60,8 @@ export default function HomePage() {
                     Respaldo comunitario en Catacaos
                   </p>
                   <p className="mt-1 text-xs leading-relaxed text-slate-200">
-                    Coordinación por sector en Catacaos y caseríos con respaldo médico y rendición
-                    directa con centros aliados.
+                    Coordinación por sector en Catacaos y caseríos con respaldo médico y
+                    organización territorial.
                   </p>
                 </div>
               </div>
@@ -81,7 +74,7 @@ export default function HomePage() {
                   WhatsApp Brigada: 948 263 586
                 </p>
                 <p className="mt-1 text-[11px] text-slate-300">
-                  Cada caso y aviso pasa por validación territorial y seguimiento.
+                  Cada aviso pasa por validación territorial y seguimiento.
                 </p>
               </div>
             </div>

@@ -10,7 +10,6 @@ export default function SiteHeader() {
   const navItems = [
     { href: '/red-territorial', label: 'Sectores', isStar: false },
     { href: '/emergencia', label: 'Reporte', isStar: false },
-    { href: '/casos', label: 'Casos', isStar: false },
     { href: '/territorio', label: '★', isStar: true },
   ];
 
