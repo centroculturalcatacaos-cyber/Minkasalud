@@ -72,7 +72,7 @@ const OPCIONES_NECESIDADES = [
 
 export default function EdanCampoPage() {
   const [sesionCoord, setSesionCoord] = useState<CoordinadorSesion | null>(null);
-  const [credencialInput, setCredencialInput] = useState('');
+  const [whatsappInput, setWhatsappInput] = useState('');
   const [verificandoAcceso, setVerificandoAcceso] = useState(false);
   const [errorAcceso, setErrorAcceso] = useState<string | null>(null);
 
@@ -145,12 +145,12 @@ export default function EdanCampoPage() {
     }
   }, []);
 
-  async function verificarCredencialCoordinador(e: React.FormEvent) {
+  async function verificarAccesoPorWhatsapp(e: React.FormEvent) {
     e.preventDefault();
     setErrorAcceso(null);
-    const limpia = credencialInput.trim();
+    const limpia = whatsappInput.trim();
     if (!limpia) {
-      setErrorAcceso('Ingresa tu código o credencial de coordinador aprobado.');
+      setErrorAcceso('Ingresa tu número de WhatsApp de coordinador aprobado.');
       return;
     }
 
@@ -168,7 +168,7 @@ export default function EdanCampoPage() {
       const json = await res.json().catch(() => ({}));
       if (!res.ok || json?.ok === false || !json?.coordinador) {
         throw new Error(
-          json?.error || 'No se pudo validar tu acceso de coordinador aprobado.'
+          json?.error || 'Ese número de WhatsApp no figura como coordinador aprobado.'
         );
       }
 
@@ -185,11 +185,11 @@ export default function EdanCampoPage() {
       if (nuevaSesion.distrito) setDistrito(nuevaSesion.distrito);
       if (nuevaSesion.sector) setSector(nuevaSesion.sector);
       if (nuevaSesion.nombre) setRegistradoPor(nuevaSesion.nombre);
-      setCredencialInput('');
+      setWhatsappInput('');
       await cargarFichas();
     } catch (err) {
       setErrorAcceso(
-        err instanceof Error ? err.message : 'Error al verificar credencial.'
+        err instanceof Error ? err.message : 'Error al verificar número de WhatsApp.'
       );
     } finally {
       setVerificandoAcceso(false);
@@ -251,7 +251,7 @@ export default function EdanCampoPage() {
     setMensajeOk(null);
 
     if (!sesionCoord?.credencial) {
-      setErrorForm('Debes validar tu acceso como coordinador aprobado.');
+      setErrorForm('Debes ingresar con tu número de WhatsApp de coordinador aprobado.');
       return;
     }
 
@@ -465,9 +465,8 @@ export default function EdanCampoPage() {
             </div>
 
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              Esta herramienta está habilitada para <strong>coordinadores aprobados</strong>. Ingresa
-              tu código o credencial de coordinador para ver el consolidado y registrar fichas
-              EDAN.
+              Ingresa con tu <strong>número de WhatsApp de coordinador aprobado</strong> para ver el
+              consolidado y registrar o descargar fichas EDAN.
             </p>
 
             {errorAcceso && (
@@ -476,17 +475,17 @@ export default function EdanCampoPage() {
               </div>
             )}
 
-            <form onSubmit={verificarCredencialCoordinador} className="space-y-3">
+            <form onSubmit={verificarAccesoPorWhatsapp} className="space-y-3">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Código o credencial de coordinador aprobado *
+                  Número de WhatsApp (coordinador aprobado) *
                 </label>
                 <input
-                  type="text"
+                  type="tel"
                   required
-                  value={credencialInput}
-                  onChange={(e) => setCredencialInput(e.target.value)}
-                  placeholder="Ingresa tu código o credencial asignada"
+                  value={whatsappInput}
+                  onChange={(e) => setWhatsappInput(e.target.value)}
+                  placeholder="Ej. 944123456"
                   className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0B1F3A] focus:outline-none"
                 />
               </div>
@@ -496,7 +495,7 @@ export default function EdanCampoPage() {
                 disabled={verificandoAcceso}
                 className="w-full rounded-2xl bg-[#0B1F3A] hover:bg-slate-800 disabled:opacity-50 px-4 py-3 text-xs sm:text-sm font-extrabold text-white transition"
               >
-                {verificandoAcceso ? 'Verificando acceso...' : 'Ingresar al Formulario EDAN'}
+                {verificandoAcceso ? 'Verificando WhatsApp...' : 'Ingresar al Formulario EDAN'}
               </button>
             </form>
 
