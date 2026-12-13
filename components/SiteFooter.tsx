@@ -59,11 +59,16 @@ export default function SiteFooter() {
           <Link href="/red-territorial" className="px-2 py-1 hover:text-orange-600">
             Coordinadores
           </Link>
-          <Link href="/territorio" className="px-2 py-1 hover:text-orange-600">
-            Comando
-          </Link>
-          <Link href="/" className="px-2 py-1 hover:text-orange-600">
+          <Link href="/casos" className="px-2 py-1 hover:text-orange-600">
             Casos
+          </Link>
+          <Link
+            href="/territorio"
+            aria-label="Acceso territorial"
+            title="Acceso territorial"
+            className="px-2 py-1 text-sm leading-none text-slate-500 transition hover:text-amber-500"
+          >
+            ★
           </Link>
         </div>
       </div>
