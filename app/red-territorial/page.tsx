@@ -11,6 +11,7 @@ import {
   Users,
   UserPlus,
   Stethoscope,
+  HandHeart,
   X,
   CheckCircle2,
 } from 'lucide-react';
@@ -113,6 +114,19 @@ export default function RedTerritorialPublicaPage() {
   const [errorSalud, setErrorSalud] = useState<string | null>(null);
   const [saludEnviada, setSaludEnviada] = useState(false);
 
+  const [modalVoluntarioAbierto, setModalVoluntarioAbierto] = useState(false);
+  const [volNombre, setVolNombre] = useState('');
+  const [volWhatsapp, setVolWhatsapp] = useState('');
+  const [volRegion, setVolRegion] = useState('Piura');
+  const [volDistrito, setVolDistrito] = useState('Catacaos');
+  const [volSector, setVolSector] = useState('');
+  const [volArea, setVolArea] = useState('apoyo_campanas');
+  const [volDisponibilidad, setVolDisponibilidad] = useState('Fines de semana');
+  const [volNotas, setVolNotas] = useState('');
+  const [enviandoVoluntario, setEnviandoVoluntario] = useState(false);
+  const [errorVoluntario, setErrorVoluntario] = useState<string | null>(null);
+  const [voluntarioEnviado, setVoluntarioEnviado] = useState(false);
+
   useEffect(() => {
     async function cargarVistaPublica() {
       setCargando(true);
@@ -189,9 +203,9 @@ export default function RedTerritorialPublicaPage() {
             setErrorSalud(null);
             setModalSaludAbierto(true);
           } else if (params.get('voluntario') === '1') {
-            setPostulacionEnviada(false);
-            setErrorPostulacion(null);
-            setModalCoordAbierto(true);
+            setVoluntarioEnviado(false);
+            setErrorVoluntario(null);
+            setModalVoluntarioAbierto(true);
           }
         }
       } catch {
@@ -307,6 +321,54 @@ export default function RedTerritorialPublicaPage() {
     }
   }
 
+  async function enviarRegistroVoluntario(e: React.FormEvent) {
+    e.preventDefault();
+    if (!volNombre.trim() || !volWhatsapp.trim() || !volSector.trim()) {
+      setErrorVoluntario('Completa tu nombre, WhatsApp y el sector o cuadra donde apoyas.');
+      return;
+    }
+
+    setEnviandoVoluntario(true);
+    setErrorVoluntario(null);
+
+    try {
+      const res = await fetch('/api/operacion', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          accion: 'postular_voluntario',
+          voluntario: {
+            nombre_completo: volNombre.trim(),
+            whatsapp: volWhatsapp.trim(),
+            region: volRegion.trim() || 'Piura',
+            provincia_distrito: volDistrito.trim() || 'Catacaos',
+            sector_o_cuadra: volSector.trim(),
+            area_apoyo: volArea,
+            disponibilidad: volDisponibilidad.trim() || 'Por coordinar',
+            notas: volNotas.trim() || null,
+          },
+        }),
+      });
+
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || json?.ok === false) {
+        throw new Error(json?.error || 'No se pudo enviar tu registro de voluntariado.');
+      }
+
+      setVoluntarioEnviado(true);
+      setVolNombre('');
+      setVolWhatsapp('');
+      setVolSector('');
+      setVolNotas('');
+    } catch (err) {
+      setErrorVoluntario(
+        err instanceof Error ? err.message : 'Error al enviar el registro de voluntario.'
+      );
+    } finally {
+      setEnviandoVoluntario(false);
+    }
+  }
+
   const regionesDisponibles = Array.from(
     new Set(nodos.map((n) => n.region).filter(Boolean))
   );
@@ -346,8 +408,8 @@ export default function RedTerritorialPublicaPage() {
               </h1>
               <p className="text-xs sm:text-sm text-slate-600 max-w-2xl">
                 Ubica al coordinador de tu sector en Catacaos y otras zonas del norte ante lluvias,
-                crecida de río o fiebre/dengue, envía un aviso rápido, súmate como coordinador o
-                regístrate para formar brigadas y campañas médicas.
+                crecida de río o fiebre/dengue, envía un aviso rápido, regístrate como voluntario,
+                postula como coordinador o súmate a brigadas médicas.
               </p>
             </div>
           </div>
@@ -360,6 +422,19 @@ export default function RedTerritorialPublicaPage() {
               <AlertTriangle className="w-4 h-4" />
               <span>Reportar Emergencia / Aviso</span>
             </Link>
+
+            <button
+              type="button"
+              onClick={() => {
+                setVoluntarioEnviado(false);
+                setErrorVoluntario(null);
+                setModalVoluntarioAbierto(true);
+              }}
+              className="inline-flex items-center gap-2 rounded-2xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold px-4 py-2.5 text-xs sm:text-sm transition shadow-sm"
+            >
+              <HandHeart className="w-4 h-4" />
+              <span>Quiero ser Voluntario</span>
+            </button>
 
             <button
               type="button"
@@ -390,8 +465,8 @@ export default function RedTerritorialPublicaPage() {
         </header>
 
         <div className="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950 leading-relaxed">
-          <strong>Orientación comunitaria:</strong> Los coordinadores de sector y brigadas apoyan
-          en aviso temprano, coordinación local y campañas o apoyo con insumos;{' '}
+          <strong>Orientación comunitaria:</strong> Los voluntarios, coordinadores de sector y
+          brigadas apoyan en aviso temprano, coordinación local y campañas o apoyo con insumos;{' '}
           <strong>no sustituyen la evaluación ni receta médica</strong>. Ante signos de alarma por
           dengue o emergencia grave, acude de inmediato al establecimiento de salud más cercano.
         </div>
@@ -496,8 +571,8 @@ export default function RedTerritorialPublicaPage() {
                 Aún no hay coordinadores registrados en este filtro.
               </p>
               <p className="text-xs text-slate-600">
-                Puedes enviar tu aviso desde emergencias, postular como coordinador o sumarte a
-                brigadas médicas.
+                Puedes enviar tu aviso desde emergencias, registrarte como voluntario, postular como
+                coordinador o sumarte a brigadas médicas.
               </p>
             </div>
           ) : (
@@ -553,6 +628,169 @@ export default function RedTerritorialPublicaPage() {
           )}
         </section>
       </div>
+
+      {modalVoluntarioAbierto && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 px-4 py-6">
+          <div className="w-full max-w-lg rounded-3xl bg-white border border-slate-200 p-5 sm:p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+              <div>
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-700">
+                  Voluntariado Comunitario · Brigada Médica Humanitaria
+                </span>
+                <h2 className="text-lg font-extrabold text-[#0B1F3A]">
+                  Registro de Voluntarios
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalVoluntarioAbierto(false)}
+                className="rounded-xl border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100"
+                aria-label="Cerrar"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {voluntarioEnviado ? (
+              <div className="rounded-2xl border border-emerald-300 bg-emerald-50 p-4 space-y-2 text-emerald-950">
+                <div className="flex items-center gap-2 font-extrabold text-sm">
+                  <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0" />
+                  <span>Registro de voluntario enviado</span>
+                </div>
+                <p className="text-xs leading-relaxed">
+                  Gracias por sumarte. Tu ficha llegó a coordinación para convocarte a tareas o
+                  campañas puntuales en tu sector o cuadra.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setModalVoluntarioAbierto(false)}
+                  className="mt-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-4 py-2 text-xs"
+                >
+                  Listo
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={enviarRegistroVoluntario} className="space-y-3 text-xs">
+                {errorVoluntario && (
+                  <div className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 font-semibold text-rose-800">
+                    {errorVoluntario}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Nombre completo *</label>
+                    <input
+                      type="text"
+                      required
+                      value={volNombre}
+                      onChange={(e) => setVolNombre(e.target.value)}
+                      placeholder="Ej. Carlos Silva"
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">WhatsApp *</label>
+                    <input
+                      type="tel"
+                      required
+                      value={volWhatsapp}
+                      onChange={(e) => setVolWhatsapp(e.target.value)}
+                      placeholder="Ej. 948263586"
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Región</label>
+                    <input
+                      type="text"
+                      value={volRegion}
+                      onChange={(e) => setVolRegion(e.target.value)}
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Distrito</label>
+                    <input
+                      type="text"
+                      value={volDistrito}
+                      onChange={(e) => setVolDistrito(e.target.value)}
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">
+                      Sector o cuadra *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={volSector}
+                      onChange={(e) => setVolSector(e.target.value)}
+                      placeholder="Ej. Cuadra 5 Comercio / Narihualá"
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Tipo de apoyo</label>
+                    <select
+                      value={volArea}
+                      onChange={(e) => setVolArea(e.target.value)}
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                    >
+                      <option value="apoyo_campanas">Apoyo en campañas y triaje</option>
+                      <option value="logistica_entrega">Logística, empadronamiento y entrega</option>
+                      <option value="prevencion_drenaje">Prevención, criaderos y drenaje</option>
+                      <option value="difusion_comunitaria">Difusión y apoyo vecinal</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Disponibilidad</label>
+                    <input
+                      type="text"
+                      value={volDisponibilidad}
+                      onChange={(e) => setVolDisponibilidad(e.target.value)}
+                      placeholder="Ej. Fines de semana / Tardes"
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Habilidad, movilidad o detalle útil (opcional)
+                  </label>
+                  <input
+                    type="text"
+                    value={volNotas}
+                    onChange={(e) => setVolNotas(e.target.value)}
+                    placeholder="Ej. Moto, apoyo con adultos mayores, registro en tablet"
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={enviandoVoluntario}
+                  className="w-full rounded-2xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white font-extrabold py-3 text-xs sm:text-sm transition"
+                >
+                  {enviandoVoluntario ? 'Enviando registro...' : 'Enviar registro de voluntario'}
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
 
       {modalCoordAbierto && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 px-4 py-6">
