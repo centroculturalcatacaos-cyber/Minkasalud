@@ -23,6 +23,45 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { accion } = body;
 
+    if (accion === 'notificar_contacto_alerta') {
+      const reporteId = String(body.reporte_id ?? '').trim();
+      const provinciaDistrito = String(body.provincia_distrito || 'Catacaos').trim();
+      const sector = String(body.sector || 'Sector').trim();
+      const tipoEvento = String(body.tipo_evento || 'Alerta').trim();
+      const nivelRiesgo = String(body.nivel_riesgo || 'ambar').trim();
+
+      const botToken = (
+        process.env.TELEGRAM_BOT_TOKEN ||
+        process.env.MINKA_TELEGRAM_BOT_TOKEN ||
+        ''
+      ).trim();
+      const chatId = (
+        process.env.TELEGRAM_CHAT_ID ||
+        process.env.MINKA_TELEGRAM_CHAT_ID ||
+        ''
+      ).trim();
+
+      if (botToken && chatId) {
+        const mensaje =
+          `📲 <b>MINKA SALUD · Seguimiento de Contacto</b>\n` +
+          `• Alguien abrió contacto/ayuda para el reporte <code>${reporteId.slice(0, 8)}</code>\n` +
+          `• Ubicación: <b>${provinciaDistrito} · ${sector}</b>\n` +
+          `• Evento: <b>${tipoEvento}</b> · Riesgo: <b>${nivelRiesgo.toUpperCase()}</b>`;
+
+        await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: chatId,
+            text: mensaje,
+            parse_mode: 'HTML',
+          }),
+        }).catch(() => {});
+      }
+
+      return NextResponse.json({ ok: true });
+    }
+
     if (accion === 'registrar_reporte_territorial') {
       const rep = body.reporte ?? {};
       const region = String(rep.region || 'Piura').trim();

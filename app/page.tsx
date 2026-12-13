@@ -5,7 +5,6 @@ import Link from 'next/link';
 import {
   MapPin,
   PhoneCall,
-  CheckCircle2,
   AlertCircle,
   RefreshCw,
 } from 'lucide-react';
@@ -75,7 +74,6 @@ export default function HomePage() {
   const [alertas, setAlertas] = useState<AlertaTerritorial[]>([]);
   const [cargando, setCargando] = useState(true);
   const [soloUrgentes, setSoloUrgentes] = useState(false);
-  const [resolviendoId, setResolviendoId] = useState<string | null>(null);
   const [mensajeEstado, setMensajeEstado] = useState<string | null>(null);
 
   async function cargarAlertas() {
@@ -116,33 +114,20 @@ export default function HomePage() {
     return alertas.filter((a) => a.nivel_riesgo === 'rojo');
   }, [alertas, soloUrgentes]);
 
-  async function resolverAlerta(alertaId: string) {
-    setResolviendoId(alertaId);
-    setMensajeEstado(null);
-    try {
-      const res = await fetch('/api/operacion', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          accion: 'actualizar_estado_reporte',
-          reporte_id: alertaId,
-          estado: 'atendido',
-        }),
-      });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok || json?.ok === false) {
-        throw new Error(json?.error || 'No se pudo marcar la alerta como resuelta.');
-      }
-
-      setAlertas((prev) => prev.filter((item) => item.id !== alertaId));
-      setMensajeEstado('Alerta marcada como resuelta y retirada de la cola activa.');
-    } catch (err) {
-      setMensajeEstado(
-        err instanceof Error ? err.message : 'Error al actualizar el estado de la alerta.'
-      );
-    } finally {
-      setResolviendoId(null);
-    }
+  function registrarSeguimientoContacto(alerta: AlertaTerritorial) {
+    fetch('/api/operacion', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      keepalive: true,
+      body: JSON.stringify({
+        accion: 'notificar_contacto_alerta',
+        reporte_id: alerta.id,
+        provincia_distrito: alerta.provincia_distrito,
+        sector: alerta.sector,
+        tipo_evento: alerta.tipo_evento,
+        nivel_riesgo: alerta.nivel_riesgo,
+      }),
+    }).catch(() => {});
   }
 
   return (
@@ -231,11 +216,11 @@ export default function HomePage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-lg sm:text-xl font-extrabold text-[#0B1F3A]">
-                Pedidos de Ayuda y Alertas por Resolver ({alertasVisibles.length})
+                Pedidos de Ayuda y Alertas Activas ({alertasVisibles.length})
               </h2>
               <p className="text-xs sm:text-sm text-slate-600">
-                Conecta de inmediato con quien necesita apoyo o marca el caso como resuelto al
-                completar la atención.
+                Conecta de inmediato con quien necesita apoyo para coordinar la atención en
+                territorio.
               </p>
             </div>
 
@@ -332,24 +317,13 @@ export default function HomePage() {
                           href={linkWa}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex-1 min-w-[140px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-3.5 py-2 text-xs font-extrabold text-white transition"
+                          onClick={() => registrarSeguimientoContacto(alerta)}
+                          className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-3.5 py-2 text-xs font-extrabold text-white transition"
                         >
                           <PhoneCall className="h-3.5 w-3.5" />
                           <span>Contactar / Ayudar</span>
                         </a>
                       )}
-
-                      <button
-                        type="button"
-                        disabled={resolviendoId === alerta.id}
-                        onClick={() => resolverAlerta(alerta.id)}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-50 px-3.5 py-2 text-xs font-bold text-slate-800 transition"
-                      >
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" />
-                        <span>
-                          {resolviendoId === alerta.id ? 'Resolviendo...' : 'Marcar resuelto'}
-                        </span>
-                      </button>
                     </div>
                   </article>
                 );
