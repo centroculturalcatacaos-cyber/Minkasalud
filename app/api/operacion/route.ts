@@ -10,6 +10,111 @@ function obtenerSupabaseAdmin() {
   return createClient(supabaseUrl, serviceRoleKey);
 }
 
+async function verificarCoordinadorAprobado(
+  supabaseAdmin: NonNullable<ReturnType<typeof obtenerSupabaseAdmin>>,
+  credencialRaw: unknown
+): Promise<{
+  ok: boolean;
+  coordinador?: {
+    nombre: string;
+    sector: string;
+    distrito: string;
+    rol: string;
+  };
+}> {
+  const textoIngresado = String(credencialRaw ?? '').trim();
+  if (!textoIngresado) {
+    return { ok: false };
+  }
+
+  const claveMaestra = (
+    process.env.COORD_EDAN_CLAVE ||
+    process.env.EDAN_ACCESS_CODE ||
+    ''
+  ).trim();
+
+  if (claveMaestra && textoIngresado === claveMaestra) {
+    return {
+      ok: true,
+      coordinador: {
+        nombre: 'Coordinador Aprobado',
+        sector: 'Territorio',
+        distrito: 'Catacaos',
+        rol: 'Coordinación EDAN',
+      },
+    };
+  }
+
+  const dniIngresado = textoIngresado.replace(/\D+/g, '').trim();
+  const textoNormalizado = textoIngresado.toLowerCase();
+
+  const { data: nodosActivos } = await supabaseAdmin
+    .from('nodos_territoriales')
+    .select('*')
+    .eq('activo', true)
+    .limit(200);
+
+  const nodoMatch = ((nodosActivos ?? []) as Record<string, unknown>[]).find((n) => {
+    const dniFila = String(n.lider_dni ?? n.dni ?? n.documento ?? '')
+      .replace(/\D+/g, '')
+      .trim();
+    if (dniIngresado.length >= 8 && dniFila.length >= 8 && dniFila === dniIngresado) {
+      return true;
+    }
+
+    const camposCandidatos = [
+      n.codigo_acceso,
+      n.clave_acceso,
+      n.codigo_edan,
+      n.id,
+      n.lider_nombre,
+    ]
+      .map((v) => String(v ?? '').trim().toLowerCase())
+      .filter(Boolean);
+
+    return camposCandidatos.includes(textoNormalizado);
+  });
+
+  if (nodoMatch) {
+    return {
+      ok: true,
+      coordinador: {
+        nombre: String(nodoMatch.lider_nombre || 'Coordinador de Sector'),
+        sector: String(nodoMatch.sector || 'Sector'),
+        distrito: String(nodoMatch.provincia_distrito || 'Catacaos'),
+        rol: String(nodoMatch.rol_brigada || 'coordinador'),
+      },
+    };
+  }
+
+  if (dniIngresado.length >= 8) {
+    const { data: brigAprobados } = await supabaseAdmin
+      .from('brigadistas_salud')
+      .select('*')
+      .eq('aprobado', true)
+      .limit(200);
+
+    const brigMatch = ((brigAprobados ?? []) as Record<string, unknown>[]).find((b) => {
+      const dniFila = String(b.dni ?? b.documento ?? '').replace(/\D+/g, '');
+      return dniFila.length >= 8 && dniFila === dniIngresado;
+    });
+
+    if (brigMatch) {
+      return {
+        ok: true,
+        coordinador: {
+          nombre: String(brigMatch.nombre_completo || 'Brigadista Aprobado'),
+          sector: String(brigMatch.sector_o_zona || 'Zona'),
+          distrito: String(brigMatch.provincia_distrito || 'Catacaos'),
+          rol: String(brigMatch.profesion_especialidad || 'Brigadista'),
+        },
+      };
+    }
+  }
+
+  return { ok: false };
+}
+
 export async function POST(req: NextRequest) {
   try {
     const supabaseAdmin = obtenerSupabaseAdmin();
@@ -24,101 +129,49 @@ export async function POST(req: NextRequest) {
     const { accion } = body;
 
     if (accion === 'validar_acceso_edan') {
-      const dniIngresado = String(body.dni ?? body.codigo ?? '').replace(/\D+/g, '').trim();
-      const textoIngresado = String(body.dni ?? body.codigo ?? '').trim();
+      const credencial = body.credencial ?? body.codigo ?? body.dni ?? '';
+      const validacion = await verificarCoordinadorAprobado(supabaseAdmin, credencial);
 
-      if (!textoIngresado) {
+      if (!validacion.ok || !validacion.coordinador) {
         return NextResponse.json(
-          { ok: false, error: 'Ingresa tu DNI de coordinador aprobado.' },
-          { status: 400 }
+          {
+            ok: false,
+            error: 'No se encontró un coordinador aprobado con ese código o credencial.',
+          },
+          { status: 401 }
         );
       }
 
-      const claveMaestra = (
-        process.env.COORD_EDAN_CLAVE ||
-        process.env.EDAN_ACCESS_CODE ||
-        ''
-      ).trim();
-
-      if (claveMaestra && textoIngresado === claveMaestra) {
-        return NextResponse.json({
-          ok: true,
-          coordinador: {
-            nombre: 'Coordinador Aprobado',
-            sector: 'Territorio',
-            distrito: 'Catacaos',
-            rol: 'Coordinación EDAN',
-          },
-        });
-      }
-
-      if (dniIngresado.length >= 8) {
-        const { data: nodosActivos } = await supabaseAdmin
-          .from('nodos_territoriales')
-          .select('*')
-          .eq('activo', true)
-          .limit(200);
-
-        const nodoMatch = ((nodosActivos ?? []) as Record<string, unknown>[]).find((n) => {
-          const dniFila = String(
-            n.lider_dni ?? n.dni ?? n.documento ?? ''
-          ).replace(/\D+/g, '');
-          return dniFila.length >= 8 && dniFila === dniIngresado;
-        });
-
-        if (nodoMatch) {
-          return NextResponse.json({
-            ok: true,
-            coordinador: {
-              nombre: String(nodoMatch.lider_nombre || 'Coordinador de Sector'),
-              sector: String(nodoMatch.sector || 'Sector'),
-              distrito: String(nodoMatch.provincia_distrito || 'Catacaos'),
-              rol: String(nodoMatch.rol_brigada || 'coordinador'),
-            },
-          });
-        }
-
-        const { data: brigAprobados } = await supabaseAdmin
-          .from('brigadistas_salud')
-          .select('*')
-          .eq('aprobado', true)
-          .limit(200);
-
-        const brigMatch = ((brigAprobados ?? []) as Record<string, unknown>[]).find((b) => {
-          const dniFila = String(b.dni ?? b.documento ?? '').replace(/\D+/g, '');
-          return dniFila.length >= 8 && dniFila === dniIngresado;
-        });
-
-        if (brigMatch) {
-          return NextResponse.json({
-            ok: true,
-            coordinador: {
-              nombre: String(brigMatch.nombre_completo || 'Brigadista Aprobado'),
-              sector: String(brigMatch.sector_o_zona || 'Zona'),
-              distrito: String(brigMatch.provincia_distrito || 'Catacaos'),
-              rol: String(brigMatch.profesion_especialidad || 'Brigadista'),
-            },
-          });
-        }
-      }
-
-      return NextResponse.json(
-        {
-          ok: false,
-          error: 'No se encontró un coordinador aprobado con ese DNI.',
-        },
-        { status: 401 }
-      );
+      return NextResponse.json({
+        ok: true,
+        coordinador: validacion.coordinador,
+      });
     }
 
     if (accion === 'registrar_ficha_edan') {
+      const credencial =
+        body.credencial ?? body.codigo ?? body.dni ?? body.ficha?.credencial_coordinador ?? '';
+      const validacion = await verificarCoordinadorAprobado(supabaseAdmin, credencial);
+
+      if (!validacion.ok) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error: 'Solo los coordinadores aprobados pueden registrar fichas EDAN.',
+          },
+          { status: 401 }
+        );
+      }
+
       const f = body.ficha ?? {};
       const region = String(f.region || 'Piura').trim();
       const provincia = String(f.provincia || 'Piura').trim();
       const distrito = String(f.distrito || 'Catacaos').trim();
       const sector = String(f.centro_poblado_sector ?? '').trim();
       const jefeNombre = String(f.jefe_familia_nombre ?? '').trim();
-      const registradoPor = String(f.registrado_por ?? '').trim();
+      const registradoPor = String(
+        f.registrado_por || validacion.coordinador?.nombre || ''
+      ).trim();
 
       if (!sector || !jefeNombre || !registradoPor) {
         return NextResponse.json(
