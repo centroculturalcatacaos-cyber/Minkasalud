@@ -142,6 +142,92 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, data: reporteCreado });
     }
 
+    if (accion === 'postular_voluntario') {
+      const vol = body.voluntario ?? {};
+      const nombreCompleto = String(vol.nombre_completo ?? '').trim();
+      const whatsapp = String(vol.whatsapp ?? '').trim();
+      const region = String(vol.region || 'Piura').trim();
+      const provinciaDistrito = String(vol.provincia_distrito || 'Catacaos').trim();
+      const sectorOCuadra = String(vol.sector_o_cuadra ?? '').trim();
+      const areaApoyo = String(vol.area_apoyo || 'apoyo_campanas').trim();
+      const disponibilidad = vol.disponibilidad
+        ? String(vol.disponibilidad).trim()
+        : 'Por coordinar';
+      const notas = vol.notas ? String(vol.notas).trim() : null;
+
+      if (!nombreCompleto || !whatsapp || !sectorOCuadra) {
+        return NextResponse.json(
+          { ok: false, error: 'Nombre, WhatsApp y sector o cuadra son obligatorios.' },
+          { status: 400 }
+        );
+      }
+
+      let registroId = `vol-${Date.now()}`;
+      const { data: guardadoVol } = await supabaseAdmin
+        .from('voluntarios_territoriales')
+        .insert({
+          nombre_completo: nombreCompleto,
+          whatsapp,
+          region,
+          provincia_distrito: provinciaDistrito,
+          sector_o_cuadra: sectorOCuadra,
+          area_apoyo: areaApoyo,
+          disponibilidad,
+          notas,
+          activo: true,
+        })
+        .select('id')
+        .maybeSingle();
+
+      if (guardadoVol?.id) {
+        registroId = String(guardadoVol.id);
+      }
+
+      const etiquetaArea: Record<string, string> = {
+        apoyo_campanas: 'Apoyo en campañas y triaje',
+        logistica_entrega: 'Logística, empadronamiento y entrega',
+        prevencion_drenaje: 'Prevención, criaderos y drenaje',
+        difusion_comunitaria: 'Difusión y apoyo vecinal',
+      };
+
+      const botToken = (
+        process.env.TELEGRAM_BOT_TOKEN ||
+        process.env.MINKA_TELEGRAM_BOT_TOKEN ||
+        ''
+      ).trim();
+      const chatId = (
+        process.env.TELEGRAM_CHAT_ID ||
+        process.env.MINKA_TELEGRAM_CHAT_ID ||
+        ''
+      ).trim();
+
+      if (botToken && chatId) {
+        const mensaje =
+          `🙋‍♂️ <b>MINKA SALUD · Nuevo Voluntario Comunitario</b>\n` +
+          `• Nombre: <b>${nombreCompleto}</b>\n` +
+          `• WhatsApp: <b>${whatsapp}</b>\n` +
+          `• Ubicación: <b>${provinciaDistrito} · ${sectorOCuadra}</b> (${region})\n` +
+          `• Área de apoyo: <b>${etiquetaArea[areaApoyo] || areaApoyo}</b>\n` +
+          `• Disponibilidad: ${disponibilidad}\n` +
+          (notas ? `• Detalle: <i>${notas}</i>\n` : '');
+
+        await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: chatId,
+            text: mensaje,
+            parse_mode: 'HTML',
+          }),
+        }).catch(() => {});
+      }
+
+      return NextResponse.json({
+        ok: true,
+        data: { id: registroId, nombre_completo: nombreCompleto },
+      });
+    }
+
     if (accion === 'postular_coordinador_sector') {
       const coord = body.coordinador ?? {};
       const region = String(coord.region || 'Piura').trim();
