@@ -45,7 +45,11 @@ async function verificarCoordinadorAprobado(
     };
   }
 
-  const dniIngresado = textoIngresado.replace(/\D+/g, '').trim();
+  const soloDigitosIngresado = textoIngresado.replace(/\D+/g, '').trim();
+  const digitosSin51Ingresado =
+    soloDigitosIngresado.startsWith('51') && soloDigitosIngresado.length > 9
+      ? soloDigitosIngresado.slice(2)
+      : soloDigitosIngresado;
   const textoNormalizado = textoIngresado.toLowerCase();
 
   const { data: nodosActivos } = await supabaseAdmin
@@ -55,10 +59,29 @@ async function verificarCoordinadorAprobado(
     .limit(200);
 
   const nodoMatch = ((nodosActivos ?? []) as Record<string, unknown>[]).find((n) => {
+    const rawWhatsapp = String(
+      n.lider_whatsapp ?? n.whatsapp ?? n.telefono ?? n.celular ?? ''
+    ).replace(/\D+/g, '');
+    const whatsappSin51 =
+      rawWhatsapp.startsWith('51') && rawWhatsapp.length > 9
+        ? rawWhatsapp.slice(2)
+        : rawWhatsapp;
+
+    if (
+      soloDigitosIngresado.length >= 7 &&
+      rawWhatsapp.length >= 7 &&
+      (rawWhatsapp === soloDigitosIngresado ||
+        whatsappSin51 === digitosSin51Ingresado ||
+        rawWhatsapp.endsWith(digitosSin51Ingresado) ||
+        soloDigitosIngresado.endsWith(whatsappSin51))
+    ) {
+      return true;
+    }
+
     const dniFila = String(n.lider_dni ?? n.dni ?? n.documento ?? '')
       .replace(/\D+/g, '')
       .trim();
-    if (dniIngresado.length >= 8 && dniFila.length >= 8 && dniFila === dniIngresado) {
+    if (soloDigitosIngresado.length >= 8 && dniFila.length >= 8 && dniFila === soloDigitosIngresado) {
       return true;
     }
 
@@ -85,31 +108,6 @@ async function verificarCoordinadorAprobado(
         rol: String(nodoMatch.rol_brigada || 'coordinador'),
       },
     };
-  }
-
-  if (dniIngresado.length >= 8) {
-    const { data: brigAprobados } = await supabaseAdmin
-      .from('brigadistas_salud')
-      .select('*')
-      .eq('aprobado', true)
-      .limit(200);
-
-    const brigMatch = ((brigAprobados ?? []) as Record<string, unknown>[]).find((b) => {
-      const dniFila = String(b.dni ?? b.documento ?? '').replace(/\D+/g, '');
-      return dniFila.length >= 8 && dniFila === dniIngresado;
-    });
-
-    if (brigMatch) {
-      return {
-        ok: true,
-        coordinador: {
-          nombre: String(brigMatch.nombre_completo || 'Brigadista Aprobado'),
-          sector: String(brigMatch.sector_o_zona || 'Zona'),
-          distrito: String(brigMatch.provincia_distrito || 'Catacaos'),
-          rol: String(brigMatch.profesion_especialidad || 'Brigadista'),
-        },
-      };
-    }
   }
 
   return { ok: false };
