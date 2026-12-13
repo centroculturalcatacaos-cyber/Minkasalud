@@ -8,10 +8,11 @@ export default function SiteHeader() {
   const pathname = usePathname();
 
   const navItems = [
-    { href: '/', label: 'Campañas' },
-    { href: '/red-territorial', label: 'Red Territorial' },
-    { href: '/emergencia', label: 'Emergencia' },
-    { href: '/territorio', label: 'Comando' },
+    { href: '/red-territorial', label: 'Sectores', isStar: false },
+    { href: '/emergencia', label: 'Reporte', isStar: false },
+    { href: '/', label: 'Campañas', isStar: false },
+    { href: '/casos', label: 'Casos', isStar: false },
+    { href: '/territorio', label: '★', isStar: true },
   ];
 
   return (
@@ -39,10 +40,16 @@ export default function SiteHeader() {
               <Link
                 key={item.href}
                 href={item.href}
+                aria-label={item.isStar ? 'Acceso territorial' : undefined}
+                title={item.isStar ? 'Acceso territorial' : undefined}
                 className={`rounded-xl px-3 py-2 text-xs font-extrabold transition ${
-                  activo
-                    ? 'bg-[#0B1F3A] text-white'
-                    : 'text-slate-700 hover:bg-slate-100 hover:text-[#0B1F3A]'
+                  item.isStar
+                    ? activo
+                      ? 'bg-amber-100 text-amber-600'
+                      : 'text-sm leading-none text-slate-500 hover:bg-slate-100 hover:text-amber-500'
+                    : activo
+                      ? 'bg-[#0B1F3A] text-white'
+                      : 'text-slate-700 hover:bg-slate-100 hover:text-[#0B1F3A]'
                 }`}
               >
                 {item.label}
@@ -71,10 +78,15 @@ export default function SiteHeader() {
             <Link
               key={item.href}
               href={item.href}
+              aria-label={item.isStar ? 'Acceso territorial' : undefined}
               className={`shrink-0 rounded-lg px-2.5 py-1.5 font-bold ${
-                activo
-                  ? 'bg-[#0B1F3A] text-white'
-                  : 'bg-slate-100 text-slate-700'
+                item.isStar
+                  ? activo
+                    ? 'bg-amber-100 text-amber-600'
+                    : 'bg-slate-100 text-slate-600'
+                  : activo
+                    ? 'bg-[#0B1F3A] text-white'
+                    : 'bg-slate-100 text-slate-700'
               }`}
             >
               {item.label}
