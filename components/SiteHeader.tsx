@@ -10,7 +10,6 @@ export default function SiteHeader() {
   const navItems = [
     { href: '/red-territorial', label: 'Sectores', isStar: false },
     { href: '/emergencia', label: 'Reporte', isStar: false },
-    { href: '/', label: 'Campañas', isStar: false },
     { href: '/casos', label: 'Casos', isStar: false },
     { href: '/territorio', label: '★', isStar: true },
   ];
@@ -34,8 +33,7 @@ export default function SiteHeader() {
 
         <nav className="hidden md:flex items-center gap-1.5">
           {navItems.map((item) => {
-            const activo =
-              item.href === '/' ? pathname === '/' : pathname?.startsWith(item.href);
+            const activo = pathname?.startsWith(item.href);
             return (
               <Link
                 key={item.href}
@@ -72,8 +70,7 @@ export default function SiteHeader() {
       {/* Barra secundaria en móvil para no perder la navegación */}
       <div className="flex md:hidden items-center gap-1.5 overflow-x-auto border-t border-slate-100 px-4 py-2 text-xs">
         {navItems.map((item) => {
-          const activo =
-            item.href === '/' ? pathname === '/' : pathname?.startsWith(item.href);
+          const activo = pathname?.startsWith(item.href);
           return (
             <Link
               key={item.href}
