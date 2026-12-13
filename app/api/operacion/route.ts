@@ -677,8 +677,7 @@ export async function POST(req: NextRequest) {
         : 'Por coordinar';
       const notas = prof.notas ? String(prof.notas).trim() : null;
 
-      let registroId = `sin-tabla-${Date.now()}`;
-      const { data: guardadoProf } = await supabaseAdmin
+      const { data: guardadoProf, error: errProf } = await supabaseAdmin
         .from('brigadistas_salud')
         .insert({
           nombre_completo: nombreCompleto,
@@ -694,11 +693,21 @@ export async function POST(req: NextRequest) {
           aprobado: false,
         })
         .select('id')
-        .maybeSingle();
+        .single();
 
-      if (guardadoProf?.id) {
-        registroId = String(guardadoProf.id);
+      if (errProf || !guardadoProf?.id) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error:
+              errProf?.message ||
+              'No se pudo guardar en brigadistas_salud. Verifica que la tabla exista en Supabase.',
+          },
+          { status: 400 }
+        );
       }
+
+      const registroId = String(guardadoProf.id);
 
       const etiquetaModalidad: Record<string, string> = {
         formar_brigada: 'Formar / liderar brigada médica',
