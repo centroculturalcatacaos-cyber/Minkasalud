@@ -14,31 +14,30 @@ import {
 } from 'lucide-react';
 import { supabasePublic } from '@/lib/supabase';
 
+type EstadoAlerta = 'pendiente' | 'en_ruta' | 'derivado_salud' | 'atendido';
+
 type AlertaTerritorial = {
   id: string;
-  region: string;
-  provincia_distrito: string;
-  sector: string;
-  referencia_ubicacion: string | null;
-  tipo_evento: string;
-  nivel_riesgo: 'verde' | 'ambar' | 'rojo';
-  descripcion: string;
-  estado: 'pendiente' | 'en_ruta' | 'derivado_salud' | 'atendido';
-  created_at: string;
+  region?: string | null;
+  provincia_distrito?: string | null;
+  sector?: string | null;
+  referencia_ubicacion?: string | null;
+  tipo_evento?: string | null;
+  nivel_riesgo?: 'verde' | 'ambar' | 'rojo' | string | null;
+  descripcion?: string | null;
+  estado?: EstadoAlerta | string | null;
+  created_at?: string | null;
 };
 
 const WHATSAPP_CENTRAL = '51948263586';
 
-const PESO_RIESGO: Record<AlertaTerritorial['nivel_riesgo'], number> = {
+const PESO_RIESGO: Record<string, number> = {
   rojo: 0,
   ambar: 1,
   verde: 2,
 };
 
-const ESTILO_RIESGO: Record<
-  AlertaTerritorial['nivel_riesgo'],
-  { etiqueta: string; clase: string }
-> = {
+const ESTILO_RIESGO: Record<string, { etiqueta: string; clase: string }> = {
   rojo: {
     etiqueta: 'Alarma / Urgente',
     clase: 'bg-rose-100 text-rose-900 border-rose-300',
@@ -54,7 +53,7 @@ const ESTILO_RIESGO: Record<
 };
 
 const ESTILO_ESTADO: Record<
-  Exclude<AlertaTerritorial['estado'], 'atendido'>,
+  Exclude<EstadoAlerta, 'atendido'>,
   { etiqueta: string; clase: string }
 > = {
   pendiente: {
@@ -79,13 +78,27 @@ const ETIQUETA_EVENTO: Record<string, string> = {
   solicitud_insumo: 'Apoyo / Insumo en Sector',
 };
 
+function normalizarEstado(valor: unknown): Exclude<EstadoAlerta, 'atendido'> {
+  const limpio = String(valor ?? '').trim().toLowerCase();
+  if (limpio === 'en_ruta') return 'en_ruta';
+  if (limpio === 'derivado_salud') return 'derivado_salud';
+  return 'pendiente';
+}
+
+function normalizarRiesgo(valor: unknown): 'verde' | 'ambar' | 'rojo' {
+  const limpio = String(valor ?? '').trim().toLowerCase();
+  if (limpio === 'rojo' || limpio === 'ambar' || limpio === 'verde') {
+    return limpio;
+  }
+  return 'ambar';
+}
+
 export default function HomePage() {
   const [alertas, setAlertas] = useState<AlertaTerritorial[]>([]);
   const [cargando, setCargando] = useState(true);
   const [soloUrgentes, setSoloUrgentes] = useState(false);
   const [mensajeEstado, setMensajeEstado] = useState<string | null>(null);
 
-  // Estado del modal para ofrecer ayuda
   const [alertaSeleccionada, setAlertaSeleccionada] = useState<AlertaTerritorial | null>(null);
   const [ayudanteNombre, setAyudanteNombre] = useState('');
   const [ayudanteWhatsapp, setAyudanteWhatsapp] = useState('');
@@ -100,9 +113,7 @@ export default function HomePage() {
     try {
       const { data, error } = await supabasePublic
         .from('reportes_territoriales')
-        .select(
-          'id, region, provincia_distrito, sector, referencia_ubicacion, tipo_evento, nivel_riesgo, descripcion, estado, created_at'
-        )
+        .select('*')
         .neq('estado', 'atendido')
         .order('created_at', { ascending: false })
         .limit(30);
@@ -110,9 +121,13 @@ export default function HomePage() {
       if (error) throw new Error(error.message);
 
       const ordenadas = ((data ?? []) as AlertaTerritorial[]).sort((a, b) => {
-        const diffRiesgo = (PESO_RIESGO[a.nivel_riesgo] ?? 1) - (PESO_RIESGO[b.nivel_riesgo] ?? 1);
+        const ra = normalizarRiesgo(a.nivel_riesgo);
+        const rb = normalizarRiesgo(b.nivel_riesgo);
+        const diffRiesgo = (PESO_RIESGO[ra] ?? 1) - (PESO_RIESGO[rb] ?? 1);
         if (diffRiesgo !== 0) return diffRiesgo;
-        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+        const ta = a.created_at ? new Date(a.created_at).getTime() : 0;
+        const tb = b.created_at ? new Date(b.created_at).getTime() : 0;
+        return tb - ta;
       });
 
       setAlertas(ordenadas);
@@ -131,7 +146,7 @@ export default function HomePage() {
 
   const alertasVisibles = useMemo(() => {
     if (!soloUrgentes) return alertas;
-    return alertas.filter((a) => a.nivel_riesgo === 'rojo');
+    return alertas.filter((a) => normalizarRiesgo(a.nivel_riesgo) === 'rojo');
   }, [alertas, soloUrgentes]);
 
   function abrirModalAyuda(alerta: AlertaTerritorial) {
@@ -164,8 +179,10 @@ export default function HomePage() {
     setErrorModal(null);
 
     try {
-      const tipoTexto =
-        ETIQUETA_EVENTO[alertaSeleccionada.tipo_evento] || alertaSeleccionada.tipo_evento;
+      const eventoClave = String(alertaSeleccionada.tipo_evento || 'Alerta');
+      const tipoTexto = ETIQUETA_EVENTO[eventoClave] || eventoClave;
+      const distritoTexto = String(alertaSeleccionada.provincia_distrito || 'Catacaos');
+      const sectorTexto = String(alertaSeleccionada.sector || 'Sector');
 
       const res = await fetch('/api/operacion', {
         method: 'POST',
@@ -173,10 +190,10 @@ export default function HomePage() {
         body: JSON.stringify({
           accion: 'ofrecer_ayuda_alerta',
           reporte_id: alertaSeleccionada.id,
-          provincia_distrito: alertaSeleccionada.provincia_distrito,
-          sector: alertaSeleccionada.sector,
+          provincia_distrito: distritoTexto,
+          sector: sectorTexto,
           tipo_evento: tipoTexto,
-          nivel_riesgo: alertaSeleccionada.nivel_riesgo,
+          nivel_riesgo: normalizarRiesgo(alertaSeleccionada.nivel_riesgo),
           ayudante_nombre: nombre,
           ayudante_whatsapp: whatsapp,
           ayudante_aporte: aporte,
@@ -188,7 +205,7 @@ export default function HomePage() {
         throw new Error(json?.error || 'No se pudo registrar tu oferta de ayuda.');
       }
 
-      const textoWa = `Hola Coordinación Minka Salud, soy ${nombre} (${whatsapp}). Quiero ayudar en el caso "${tipoTexto}" de ${alertaSeleccionada.provincia_distrito} · ${alertaSeleccionada.sector} (ID: ${alertaSeleccionada.id.slice(0, 8)}). Puedo apoyar con: ${aporte}.`;
+      const textoWa = `Hola Coordinación Minka Salud, soy ${nombre} (${whatsapp}). Quiero ayudar en el caso "${tipoTexto}" de ${distritoTexto} · ${sectorTexto} (ID: ${String(alertaSeleccionada.id).slice(0, 8)}). Puedo apoyar con: ${aporte}.`;
       setLinkCentralListo(`https://wa.me/${WHATSAPP_CENTRAL}?text=${encodeURIComponent(textoWa)}`);
     } catch (err) {
       setErrorModal(err instanceof Error ? err.message : 'Ocurrió un error al enviar.');
@@ -335,11 +352,12 @@ export default function HomePage() {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {alertasVisibles.map((alerta) => {
-                const estilo = ESTILO_RIESGO[alerta.nivel_riesgo] ?? ESTILO_RIESGO.ambar;
-                const estadoClave =
-                  alerta.estado === 'atendido' ? 'pendiente' : alerta.estado || 'pendiente';
+                const riesgo = normalizarRiesgo(alerta.nivel_riesgo);
+                const estilo = ESTILO_RIESGO[riesgo] ?? ESTILO_RIESGO.ambar;
+                const estadoClave = normalizarEstado(alerta.estado);
                 const estadoInfo = ESTILO_ESTADO[estadoClave] ?? ESTILO_ESTADO.pendiente;
-                const tipoTexto = ETIQUETA_EVENTO[alerta.tipo_evento] || alerta.tipo_evento;
+                const eventoClave = String(alerta.tipo_evento || 'Alerta');
+                const tipoTexto = ETIQUETA_EVENTO[eventoClave] || eventoClave;
                 const yaEnAtencion =
                   estadoClave === 'en_ruta' || estadoClave === 'derivado_salud';
 
@@ -373,12 +391,13 @@ export default function HomePage() {
                       <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#0B1F3A]">
                         <MapPin className="h-3.5 w-3.5 shrink-0 text-orange-600" />
                         <span>
-                          {alerta.provincia_distrito} · {alerta.sector} ({alerta.region})
+                          {alerta.provincia_distrito || 'Catacaos'} · {alerta.sector || 'Sector'} (
+                          {alerta.region || 'Piura'})
                         </span>
                       </div>
 
                       <p className="text-xs sm:text-sm font-medium leading-relaxed text-slate-800">
-                        {alerta.descripcion}
+                        {alerta.descripcion || ''}
                       </p>
 
                       {alerta.referencia_ubicacion && (
@@ -419,12 +438,12 @@ export default function HomePage() {
                   Canalizado por Coordinación Central
                 </span>
                 <h3 className="text-lg font-extrabold text-[#0B1F3A]">
-                  Quiero ayudar en {alertaSeleccionada.sector}
+                  Quiero ayudar en {alertaSeleccionada.sector || 'este sector'}
                 </h3>
                 <p className="text-xs text-slate-600 mt-0.5">
-                  {alertaSeleccionada.provincia_distrito} ·{' '}
-                  {ETIQUETA_EVENTO[alertaSeleccionada.tipo_evento] ||
-                    alertaSeleccionada.tipo_evento}
+                  {alertaSeleccionada.provincia_distrito || 'Catacaos'} ·{' '}
+                  {ETIQUETA_EVENTO[String(alertaSeleccionada.tipo_evento || '')] ||
+                    String(alertaSeleccionada.tipo_evento || 'Alerta')}
                 </p>
               </div>
 

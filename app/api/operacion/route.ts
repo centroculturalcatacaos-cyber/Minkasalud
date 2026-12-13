@@ -1,5 +1,4 @@
-﻿@'
-import { NextRequest, NextResponse } from 'next/server';
+﻿import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
 function obtenerSupabaseAdmin() {
@@ -23,6 +22,114 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json();
     const { accion } = body;
+
+    if (accion === 'registrar_ficha_edan') {
+      const f = body.ficha ?? {};
+      const region = String(f.region || 'Piura').trim();
+      const provincia = String(f.provincia || 'Piura').trim();
+      const distrito = String(f.distrito || 'Catacaos').trim();
+      const sector = String(f.centro_poblado_sector ?? '').trim();
+      const jefeNombre = String(f.jefe_familia_nombre ?? '').trim();
+      const registradoPor = String(f.registrado_por ?? '').trim();
+
+      if (!sector || !jefeNombre || !registradoPor) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error: 'Sector/caserío, nombre del jefe(a) de familia y quien registra son obligatorios.',
+          },
+          { status: 400 }
+        );
+      }
+
+      const condicion = ['damnificado', 'afectado'].includes(f.condicion_familia)
+        ? f.condicion_familia
+        : 'afectado';
+      const estadoVivienda = ['destruida', 'inhabitable', 'afectada', 'sin_dano'].includes(
+        f.estado_vivienda
+      )
+        ? f.estado_vivienda
+        : 'afectada';
+
+      const servicios = Array.isArray(f.servicios_afectados)
+        ? f.servicios_afectados.map((s: unknown) => String(s).trim()).filter(Boolean)
+        : [];
+      const necesidades = Array.isArray(f.necesidades_urgentes)
+        ? f.necesidades_urgentes.map((n: unknown) => String(n).trim()).filter(Boolean)
+        : [];
+
+      const { data: fichaCreada, error: errEdan } = await supabaseAdmin
+        .from('fichas_edan')
+        .insert({
+          region,
+          provincia,
+          distrito,
+          centro_poblado_sector: sector,
+          referencia_direccion: f.referencia_direccion
+            ? String(f.referencia_direccion).trim()
+            : null,
+          tipo_peligro: String(f.tipo_peligro || 'lluvias_intensas').trim(),
+          jefe_familia_nombre: jefeNombre,
+          jefe_familia_dni: f.jefe_familia_dni ? String(f.jefe_familia_dni).trim() : null,
+          telefono_contacto: f.telefono_contacto ? String(f.telefono_contacto).trim() : null,
+          total_integrantes: Math.max(1, Number(f.total_integrantes) || 1),
+          ninos_menores: Math.max(0, Number(f.ninos_menores) || 0),
+          adultos_mayores: Math.max(0, Number(f.adultos_mayores) || 0),
+          gestantes_o_discapacidad: Math.max(0, Number(f.gestantes_o_discapacidad) || 0),
+          personas_febriles_heridos: Math.max(0, Number(f.personas_febriles_heridos) || 0),
+          condicion_familia: condicion,
+          estado_vivienda: estadoVivienda,
+          material_vivienda: String(f.material_vivienda || 'adobe_quincha').trim(),
+          servicios_afectados: servicios,
+          necesidades_urgentes: necesidades,
+          observaciones: f.observaciones ? String(f.observaciones).trim() : null,
+          registrado_por: registradoPor,
+          validado: false,
+        })
+        .select()
+        .single();
+
+      if (errEdan || !fichaCreada) {
+        return NextResponse.json(
+          { ok: false, error: errEdan?.message || 'No se pudo guardar la ficha EDAN.' },
+          { status: 400 }
+        );
+      }
+
+      const botToken = (
+        process.env.TELEGRAM_BOT_TOKEN ||
+        process.env.MINKA_TELEGRAM_BOT_TOKEN ||
+        ''
+      ).trim();
+      const chatId = (
+        process.env.TELEGRAM_CHAT_ID ||
+        process.env.MINKA_TELEGRAM_CHAT_ID ||
+        ''
+      ).trim();
+
+      if (botToken && chatId) {
+        const mensaje =
+          `📋 <b>MINKA SALUD · Nueva Ficha EDAN Campo</b>\n` +
+          `• Lugar: <b>${distrito} · ${sector}</b> (${region})\n` +
+          `• Jefe(a) Familia: <b>${jefeNombre}</b>${fichaCreada.jefe_familia_dni ? ` (DNI: ${fichaCreada.jefe_familia_dni})` : ''}\n` +
+          `• Integrantes: <b>${fichaCreada.total_integrantes}</b> · Febriles/Heridos: <b>${fichaCreada.personas_febriles_heridos}</b>\n` +
+          `• Condición: <b>${condicion.toUpperCase()}</b> · Vivienda: <b>${estadoVivienda.toUpperCase()}</b>\n` +
+          `• Necesidades: <i>${necesidades.length ? necesidades.join(', ') : 'Por evaluar'}</i>\n` +
+          `• Brigadista/Coord.: ${registradoPor}`;
+
+        await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: chatId,
+            text: mensaje,
+            parse_mode: 'HTML',
+          }),
+        }).catch(() => {});
+      }
+
+      return NextResponse.json({ ok: true, data: fichaCreada });
+    }
 
     if (accion === 'ofrecer_ayuda_alerta') {
       const reporteId = String(body.reporte_id ?? '').trim();
@@ -746,4 +853,3 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: mensaje }, { status: 500 });
   }
 }
-'@ | Set-Content -Path .\app\api\operacion\route.ts -Encoding UTF8
