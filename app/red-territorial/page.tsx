@@ -188,6 +188,10 @@ export default function RedTerritorialPublicaPage() {
             setSaludEnviada(false);
             setErrorSalud(null);
             setModalSaludAbierto(true);
+          } else if (params.get('voluntario') === '1') {
+            setPostulacionEnviada(false);
+            setErrorPostulacion(null);
+            setModalCoordAbierto(true);
           }
         }
       } catch {
