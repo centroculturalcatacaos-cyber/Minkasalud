@@ -178,9 +178,9 @@ export default function TerritorioComandoPage() {
       const [
         { data: nData, error: nErr },
         { data: rData, error: rErr },
-        { data: eData },
-        { data: bData },
-        { data: vData },
+        { data: eData, error: eErr },
+        { data: bData, error: bErr },
+        { data: vData, error: vErr },
       ] = await Promise.all([
         supabasePublic
           .from('nodos_territoriales')
@@ -211,6 +211,9 @@ export default function TerritorioComandoPage() {
 
       if (nErr) throw new Error(nErr.message);
       if (rErr) throw new Error(rErr.message);
+      if (eErr) throw new Error(eErr.message);
+      if (bErr) throw new Error(bErr.message);
+      if (vErr) throw new Error(vErr.message);
 
       const listaNodos = (nData ?? []) as NodoTerritorial[];
       setNodos(listaNodos);
@@ -402,15 +405,12 @@ export default function TerritorioComandoPage() {
         throw new Error(json?.error || 'No se pudo actualizar el brigadista.');
       }
 
-      if (decision === 'aprobar') {
-        setBrigadistas((prev) =>
-          prev.map((b) => (b.id === brigadistaId ? { ...b, aprobado: true } : b))
-        );
-        setAvisoOk('Profesional aprobado para brigadas y campañas médicas.');
-      } else {
-        setBrigadistas((prev) => prev.filter((b) => b.id !== brigadistaId));
-        setAvisoOk('Registro de brigadista retirado.');
-      }
+      await cargarDatos();
+      setAvisoOk(
+        decision === 'aprobar'
+          ? 'Profesional aprobado para brigadas y campañas médicas.'
+          : 'Registro de brigadista retirado.'
+      );
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Error al gestionar brigadista.');
     }
@@ -437,15 +437,12 @@ export default function TerritorioComandoPage() {
         throw new Error(json?.error || 'No se pudo actualizar el voluntario.');
       }
 
-      if (decision === 'aprobar') {
-        setVoluntarios((prev) =>
-          prev.map((v) => (v.id === voluntarioId ? { ...v, activo: true } : v))
-        );
-        setAvisoOk('Voluntario comunitario aprobado y activado en territorio.');
-      } else {
-        setVoluntarios((prev) => prev.filter((v) => v.id !== voluntarioId));
-        setAvisoOk('Postulación de voluntario descartada.');
-      }
+      await cargarDatos();
+      setAvisoOk(
+        decision === 'aprobar'
+          ? 'Voluntario comunitario aprobado y activado en territorio.'
+          : 'Postulación de voluntario descartada.'
+      );
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Error al gestionar voluntario.');
     }
@@ -497,8 +494,8 @@ export default function TerritorioComandoPage() {
   const totalRojo = reportes.filter((r) => r.nivel_riesgo === 'rojo').length;
   const totalAmbar = reportes.filter((r) => r.nivel_riesgo === 'ambar').length;
   const totalVerde = reportes.filter((r) => r.nivel_riesgo === 'verde').length;
-  const brigadistasAprobadosCount = brigadistas.filter((b) => b.aprobado).length;
-  const voluntariosActivosCount = voluntarios.filter((v) => v.activo).length;
+  const brigadistasAprobadosCount = brigadistas.filter((b) => Boolean(b.aprobado)).length;
+  const voluntariosActivosCount = voluntarios.filter((v) => Boolean(v.activo)).length;
 
   const distritosUnicos = Array.from(
     new Set(reportes.map((r) => r.provincia_distrito).filter(Boolean))
@@ -535,13 +532,13 @@ export default function TerritorioComandoPage() {
 
   const brigadistasFiltrados = brigadistas.filter((b) => {
     if (filtroBrigada === 'pendientes') return !b.aprobado;
-    if (filtroBrigada === 'aprobados') return b.aprobado;
+    if (filtroBrigada === 'aprobados') return Boolean(b.aprobado);
     return true;
   });
 
   const voluntariosFiltrados = voluntarios.filter((v) => {
     if (filtroVoluntario === 'pendientes') return !v.activo;
-    if (filtroVoluntario === 'activos') return v.activo;
+    if (filtroVoluntario === 'activos') return Boolean(v.activo);
     return true;
   });
 
