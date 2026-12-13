@@ -1,5 +1,4 @@
-New-Item -ItemType Directory -Force -Path .\app\edan | Out-Null; @'
-'use client';
+﻿'use client';
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -66,7 +65,6 @@ export default function EdanCampoPage() {
   const [errorForm, setErrorForm] = useState<string | null>(null);
   const [copiadoResumen, setCopiadoResumen] = useState(false);
 
-  // Campos del formulario EDAN
   const [region, setRegion] = useState('Piura');
   const [provincia, setProvincia] = useState('Piura');
   const [distrito, setDistrito] = useState('Catacaos');
@@ -342,7 +340,6 @@ export default function EdanCampoPage() {
           </div>
         </div>
 
-        {/* Cabecera + Totales Consolidados para Defensa Civil */}
         <div className="rounded-3xl border border-slate-200 bg-[#0B1F3A] text-white p-5 sm:p-6 space-y-4">
           <div>
             <span className="rounded-full bg-amber-500/20 px-3 py-1 text-[11px] font-extrabold text-amber-200 ring-1 ring-amber-400/40">
@@ -402,7 +399,6 @@ export default function EdanCampoPage() {
           </div>
         </div>
 
-        {/* Formulario de Levantamiento EDAN */}
         <form
           onSubmit={guardarFichaEdan}
           className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm space-y-5"
@@ -427,7 +423,6 @@ export default function EdanCampoPage() {
             </div>
           )}
 
-          {/* 1. Ubicación y Evento */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">Región</label>
@@ -500,7 +495,6 @@ export default function EdanCampoPage() {
             </div>
           </div>
 
-          {/* 2. Jefe de Familia y Carga Familiar */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-100">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
@@ -603,7 +597,6 @@ export default function EdanCampoPage() {
             </div>
           </div>
 
-          {/* 3. Condición de Familia y Daño en Vivienda */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-100">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
@@ -655,7 +648,6 @@ export default function EdanCampoPage() {
             </div>
           </div>
 
-          {/* 4. Servicios Afectados y Necesidades */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
             <div>
               <p className="text-xs font-bold text-slate-700 mb-2">Servicios Básicos Afectados</p>
@@ -704,7 +696,6 @@ export default function EdanCampoPage() {
             </div>
           </div>
 
-          {/* 5. Observaciones y Quien Registra */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
@@ -743,7 +734,6 @@ export default function EdanCampoPage() {
           </button>
         </form>
 
-        {/* Listado reciente para verificación rápida */}
         <div className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm space-y-3">
           <h3 className="text-base font-extrabold text-[#0B1F3A]">
             Últimas Fichas Levantadas en Campo ({fichas.length})
@@ -808,4 +798,3 @@ export default function EdanCampoPage() {
     </main>
   );
 }
-'@ | Set-Content -Path .\app\edan\page.tsx -Encoding UTF8; npm run build; git add .; git commit -m "Agregar modulo de campo EDAN con consolidado SINPAD y exportacion CSV"; git push origin main
