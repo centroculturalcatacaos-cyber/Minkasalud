@@ -162,8 +162,7 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      let registroId = `vol-${Date.now()}`;
-      const { data: guardadoVol } = await supabaseAdmin
+      const { data: guardadoVol, error: errVol } = await supabaseAdmin
         .from('voluntarios_territoriales')
         .insert({
           nombre_completo: nombreCompleto,
@@ -174,14 +173,24 @@ export async function POST(req: NextRequest) {
           area_apoyo: areaApoyo,
           disponibilidad,
           notas,
-          activo: true,
+          activo: false,
         })
         .select('id')
-        .maybeSingle();
+        .single();
 
-      if (guardadoVol?.id) {
-        registroId = String(guardadoVol.id);
+      if (errVol || !guardadoVol) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error:
+              errVol?.message ||
+              'No se pudo guardar en voluntarios_territoriales. Verifica que la tabla exista en Supabase.',
+          },
+          { status: 400 }
+        );
       }
+
+      const registroId = String(guardadoVol.id);
 
       const etiquetaArea: Record<string, string> = {
         apoyo_campanas: 'Apoyo en campañas y triaje',
@@ -209,7 +218,8 @@ export async function POST(req: NextRequest) {
           `• Ubicación: <b>${provinciaDistrito} · ${sectorOCuadra}</b> (${region})\n` +
           `• Área de apoyo: <b>${etiquetaArea[areaApoyo] || areaApoyo}</b>\n` +
           `• Disponibilidad: ${disponibilidad}\n` +
-          (notas ? `• Detalle: <i>${notas}</i>\n` : '');
+          (notas ? `• Detalle: <i>${notas}</i>\n` : '') +
+          `• Estado: <i>Pendiente de aprobación</i>`;
 
         await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
           method: 'POST',
@@ -218,6 +228,20 @@ export async function POST(req: NextRequest) {
             chat_id: chatId,
             text: mensaje,
             parse_mode: 'HTML',
+            reply_markup: {
+              inline_keyboard: [
+                [
+                  {
+                    text: '✅ Aprobar Voluntario',
+                    callback_data: `vol_aprobar:${registroId}`,
+                  },
+                  {
+                    text: '❌ Descartar',
+                    callback_data: `vol_rechazar:${registroId}`,
+                  },
+                ],
+              ],
+            },
           }),
         }).catch(() => {});
       }
